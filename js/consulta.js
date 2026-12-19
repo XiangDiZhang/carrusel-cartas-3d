@@ -54,8 +54,6 @@ window.Consulta = (function(){
       front: grande(c) || IMG + c.p + '_in_1000x1000.jpg', alt: grande(c) ? IMG + c.p + '_in_1000x1000.jpg' : null,
       thumb: IMG + c.p + '_200w.jpg',
       name: c.n, id: c.id, productId: c.p, leader: !!c.l, tcgdex: c.t || null,
-      // rareza de TCGplayer («SR», «Special Illustration Rare»…): decide el brillo «Como la real»
-      rareza: c.r || '',
       // en $; cardmarket (en €): One Piece ya lo trae el fichero (m, guía diaria de Cardmarket emparejada por versión);
       // Pokémon lo añade otrosPrecios() en vivo desde TCGdex
       precios: c.m ? {tcgplayer: c.v, cardmarket: c.m} : {tcgplayer: c.v},

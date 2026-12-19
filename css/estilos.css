@@ -218,10 +218,6 @@ body.obs .price-tag{font-size:3.4vh;}
 .holo-picker button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold-soft);background:rgba(217,178,92,0.08);}
 /* muestra de cada brillo */
 .holo-picker .sw{flex:0 0 auto;width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,0.25);}
-/* «Como la real» ocupa toda la fila: es la opción por defecto y dice qué brillo ha tocado a la carta que se ve */
-.holo-picker .holo-auto{grid-column:1/-1;}
-.holo-picker .auto-txt small{font-size:0.92em;color:var(--ink-dim);font-weight:400;}
-.holo-picker [data-holo="auto"] .sw{background:conic-gradient(from 200deg,#f3d27a,#ff96dc,#78c8ff,#d9d2ff,#f3d27a);box-shadow:0 0 0 2px rgba(217,178,92,0.35);}
 .holo-picker [data-holo="original"] .sw{background:linear-gradient(115deg,#3a3f52 20%,#d9b25c 42%,#78c8ff 55%,#ff96dc 68%,#3a3f52 85%);}
 .holo-picker [data-holo="arcoiris"] .sw{background:conic-gradient(hsl(0 90% 65%),hsl(60 95% 62%),hsl(130 85% 60%),hsl(200 90% 65%),hsl(270 85% 70%),hsl(330 90% 68%),hsl(0 90% 65%));}
 .holo-picker [data-holo="purpurina"] .sw{background:radial-gradient(circle at 30% 35%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 68% 62%,#ffe196 0 1.5px,transparent 2px),radial-gradient(circle at 60% 25%,#a0dcff 0 1px,transparent 1.6px),linear-gradient(135deg,#b45fd0,#4fb8d8,#e8c85a);}

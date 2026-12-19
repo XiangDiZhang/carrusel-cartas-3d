@@ -76,36 +76,21 @@ El botón «Copiar enlace» (panel «Enlace para OBS») crea y copia un enlace a
 `https://xiangdizhang.github.io/carrusel-cartas-3d/?obs=1&juego=pkm&exp=24722&n=5&brillo=oro&int=35&moneda=USD`
 
 - `obs=1`: solo la carta y su precio, con fondo transparente.
-- `juego` (`op` o `pkm`), `exp` (código de la expansión), `n` (1 a 50 cartas), `brillo` (`auto` = «Como la real»), `relieve` (0 a 100; 0 = sin relieve), `int` (0 a 300) y `moneda` (`EUR` o `USD`).
-
-## Brillo «Como la real» (por defecto)
-
-Cada carta lleva el acabado que tiene en papel, según su rareza (`r` en los ficheros, la de TCGplayer) y la versión que dice su nombre.
-La versión manda: una alternativa de una R brilla como las alternativas. El botón muestra qué brillo le ha tocado a la carta que se ve.
-
-| Carta | Brillo |
-|---|---|
-| One Piece C / UC, Pokémon común, infrecuente y rara | sin brillo |
-| One Piece R | Original (foil suave) |
-| One Piece L, SR, SEC; Pokémon ex (Double Rare), ACE SPEC | Arcoíris |
-| Pokémon Holo Rare | Original (holo clásico) |
-| Alternate Art, Parallel, Full Art; Pokémon Special Illustration Rare | Prisma |
-| Manga; Pokémon Ultra Rare (arte completo, textura) | Grabado |
-| SP, Treasure Rare, Gold; Pokémon Hyper Rare / Secret | Oro |
-| Super Alternate Art (y de líder); Pokémon Shiny, Amazing, Radiant | Galaxia |
-| Pokémon Illustration Rare | Purpurina |
-
-Los ficheros generados antes de guardar la rareza no la llevan: ahí decide solo la versión del nombre, y si no la hay, Arcoíris.
-Es una aproximación con los efectos de la web: nadie publica la textura ni la máscara de foil de cada carta (la de
-pokemon-cards-css usa máscaras propias de cada carta Pokémon, y su código es GPL; aquí solo se toma la idea de mezclar degradados
-que siguen la inclinación).
+- `juego` (`op` o `pkm`), `exp` (código de la expansión), `n` (1 a 50 cartas), `brillo`, `relieve` (0 a 100; 0 = sin relieve), `int` (0 a 300) y `moneda` (`EUR` o `USD`).
 
 ## Nitidez de las imágenes
 
-Ninguna fuente gratuita da One Piece por encima de 600 × 838 (TCGplayer, la web oficial de Bandai y Limitless miden lo mismo), y
-desde OP16 las tres llevan la marca «SAMPLE» (comprobado el 19-dic-2026; optcgapi sirve las de la web oficial). Pokémon sí tiene
-733 × 1024 en pokemontcg.io. Para que no se vean más blandas de lo que son, la imagen no lleva filtros: un filtro SVG sobre la carta
-girada en 3D se pintaba a baja resolución (antes había uno «de enfoque» que la emborronaba).
+Comprobado el 19-dic-2026: no hay fuente gratuita con más resolución real.
+- **One Piece:** 600 × 838 como mucho en todas (TCGplayer, web oficial de Bandai en inglés, japonés y Asia, Limitless; optcgapi usa
+  las de la oficial). `product-images.tcgplayer.com/fit-in/2000x2000/<id>.jpg` da 1432 × 2000, pero es la misma imagen agrandada en
+  su servidor (detalle idéntico). Bandai pone la marca «SAMPLE» a todas sus imágenes (también OP05, OP15…) y todas las fuentes la copian.
+- **Pokémon:** unos 735 × 1024 como mucho (pokemontcg.io, scrydex y Limitless, `tpci/SSP/SSP_238_R_EN.png`). Ya se usa pokemontcg.io.
+
+Para que no se vean más blandas de lo que son, la imagen no lleva filtros: un filtro SVG sobre la carta girada en 3D se pintaba a
+baja resolución (antes había uno «de enfoque» que la emborronaba).
+
+Se probó y se quitó un brillo automático según la rareza («Como la real»): elegía uno de los brillos genéricos, no el foil de
+cada carta, que nadie publica.
 
 ## Relieve
 
