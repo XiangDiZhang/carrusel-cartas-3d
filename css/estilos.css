@@ -128,16 +128,35 @@ body.obs .price-tag{font-size:3.4vh;}
 .card[data-relieve="si"] #holo{--int-holo:calc(var(--int) * (1 - var(--rel) * 0.6) * 2.2);}
 .svg-defs{position:absolute;width:0;height:0;overflow:hidden;}
 /* sin filtros sobre la imagen: un filtro SVG en una carta girada en 3D se pinta a baja resolución y la emborrona */
-.card{--hx:50%;--hy:50%;--gx:50%;--gy:50%;--hi:0.3;--hr:0;--int:0.35;--int-holo:var(--int);--rel:0;}
+.card{--hx:50%;--hy:50%;--gx:50%;--gy:50%;--ang:0deg;--hi:0.3;--hr:0;--int:0.35;--int-holo:var(--int);--rel:0;}
 /* con relieve, el brillo plano baja: el color del foil se lo llevan las aristas en relieve (.relief-foil) */
 .card[data-relieve="si"]{--int-holo:calc(var(--int) * (1 - var(--rel) * 0.6));}
 
 /* Original */
-.card[data-holo="original"] .holo{mix-blend-mode:color-dodge;opacity:calc((0.4) * var(--int-holo));
-  background:linear-gradient(115deg,transparent 20%,rgba(217,178,92,0.5) 36%,
-  rgba(120,200,255,0.45) 44%,rgba(255,150,220,0.45) 52%,transparent 68%);
-  background-size:250% 250%;background-position:var(--hx) var(--hy);}
-.card[data-holo="original"] .glare{display:none;}
+/* Original (por defecto): holo en capas, como una lámina de verdad.
+   1. bandas de arcoíris en diagonal que se desplazan con la inclinación, con líneas finas de lámina encima;
+   2. brillo y contraste que suben cuanto más se inclina la carta (--hi), como el foil que «se enciende» al girarlo;
+   3. (::before) un barrido especular: franja de luz que cruza en sentido contrario a las bandas (parallax);
+   4. (::after) un anillo de colores que gira con el ángulo de la luz (--ang) alrededor del reflejo;
+   5. (.glare) el reflejo blanco donde da la luz. Todo con la máscara de luz de #holo: fuerte en el reflejo, suave lejos. */
+.card[data-holo="original"] .holo{mix-blend-mode:color-dodge;opacity:calc(0.5 * var(--int-holo));
+  background-image:
+    repeating-linear-gradient(0deg,rgba(255,255,255,0.1) 0 1px,transparent 1px 3px),
+    repeating-linear-gradient(110deg,
+      hsl(0 85% 62%) 0%,hsl(35 90% 62%) 3.5%,hsl(60 90% 62%) 7%,hsl(120 75% 58%) 10.5%,
+      hsl(185 85% 60%) 14%,hsl(225 85% 66%) 17.5%,hsl(280 80% 68%) 21%,hsl(330 85% 66%) 24.5%,hsl(360 85% 62%) 28%);
+  background-size:100% 100%,400% 400%;
+  background-position:0 0,var(--hx) var(--hy);
+  filter:brightness(calc(0.6 + var(--hi) * 0.55)) contrast(1.35) saturate(1.25);}
+#holo::before,#holo::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;display:none;}
+.card[data-holo="original"] #holo::before{display:block;mix-blend-mode:overlay;
+  background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,0) 41%,rgba(255,255,255,0.8) 50%,rgba(255,255,255,0) 59%,transparent 70%);
+  background-size:300% 300%;background-position:calc(100% - var(--hx)) calc(100% - var(--hy));}
+.card[data-holo="original"] #holo::after{display:block;mix-blend-mode:soft-light;opacity:0.6;
+  background:conic-gradient(from var(--ang) at var(--gx) var(--gy),hsl(0 80% 60%),hsl(60 85% 60%),hsl(140 70% 55%),
+    hsl(200 85% 62%),hsl(270 75% 66%),hsl(330 80% 64%),hsl(360 80% 60%));}
+.card[data-holo="original"] .glare{mix-blend-mode:overlay;opacity:calc(0.35 * var(--int));
+  background:radial-gradient(circle at var(--gx) var(--gy),rgba(255,255,255,0.85) 0%,rgba(255,255,255,0.2) 25%,transparent 55%);}
 
 /* Arcoíris */
 .card[data-holo="arcoiris"] .holo{mix-blend-mode:color-dodge;opacity:calc((0.09 + var(--hi)*0.12) * var(--int-holo));

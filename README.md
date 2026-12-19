@@ -98,6 +98,14 @@ El brillo elegido no cubre la carta por igual: es fuerte donde da la luz y se ap
 en `#holo` centrada en `--gx`/`--gy`, el mismo punto del reflejo, que recorre la carta al inclinarla). Así se ve como una
 lámina que recoge la luz al girarla. Como solo brilla en esa zona, ahí va más fuerte que el brillo plano de antes (×2,2).
 
+El brillo por defecto es **Original**, hecho en capas con las técnicas de los holos en CSS más logrados (pokemon-cards-css de
+Simon Goellner; aquí escritas desde cero):
+1. bandas de arcoíris en diagonal que se desplazan con la inclinación, con líneas finas de lámina encima;
+2. brillo y contraste que suben cuanto más se inclina la carta (`--hi`): el foil «se enciende» al girarlo;
+3. un barrido especular (franja de luz) que cruza en sentido contrario a las bandas (`#holo::before`, overlay);
+4. un anillo de colores que gira con el ángulo de la luz respecto al centro (`--ang`, `#holo::after`, soft-light);
+5. el reflejo blanco donde da la luz (`.glare`).
+
 Se probaron y se quitaron (19-dic-2026): un foil «propio de la carta» sacado de su imagen (zonas claras) y una purpurina de
 puntos encima; teñían casi toda la carta y los puntos no gustaron.
 

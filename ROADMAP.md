@@ -41,6 +41,8 @@ Revisión del 19-dic-2026. Se marca `[x]` lo hecho, con su fecha, en el mismo co
    navbar.gallery y cta.gallery: no aportan a esta web): precio con las cifras rodando (la purpurina de puntos se probó y se quitó).
    Pendiente de probar: capas a distinta profundidad dentro de la carta («Tilted Card»).
 9. [x] (19-dic) **Top 15 por defecto** (antes 10).
+10. [x] (19-dic) **Brillo «Original» rehecho y por defecto:** capas de bandas de arcoíris, barrido especular, anillo de colores
+    que gira con la luz y brillo que sube al inclinar (ver README). Idea: pasar las mismas capas a los otros brillos.
 2. [x] (19-dic) **Rediseño: todo cabe sin desplazar la página.** Escritorio en tres columnas (efectos y OBS | carta | cartas);
    tablet, portátil bajo y móvil en horizontal con la carta y un panel con pestañas; móvil en vertical con la carta arriba y las pestañas
    abajo (la de Cartas, con juego y expansión, la primera). La carta crece en proporción al hueco. Ver «Maqueta» en el README.

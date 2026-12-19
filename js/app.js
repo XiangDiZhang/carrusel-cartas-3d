@@ -345,6 +345,8 @@
     card.style.setProperty('--gy', gy.toFixed(1)+'%');
     card.style.setProperty('--hi', hi.toFixed(2));
     card.style.setProperty('--hr', (ry*6).toFixed(1));
+    // ángulo de la luz respecto al centro de la carta: hace girar el anillo de colores del brillo «Original»
+    card.style.setProperty('--ang', (Math.atan2(gy - 50, gx - 50) * 180 / Math.PI).toFixed(1) + 'deg');
     setReliefLight(gx, gy);
   }
 
@@ -408,7 +410,7 @@
   }
 
   // valores de inicio del efecto foil
-  const FX_DEFAULT = {holo: 'arcoiris', int: 35, rel: 0};
+  const FX_DEFAULT = {holo: 'original', int: 35, rel: 0};
   document.getElementById('fxReset').addEventListener('click', ()=>{
     setHolo(FX_DEFAULT.holo); setIntensity(FX_DEFAULT.int); setRelief(FX_DEFAULT.rel);
   });
