@@ -458,6 +458,9 @@
     const pose = floatPose(t);
     card.style.transform =
       'translateY('+(pose.ty*k).toFixed(2)+'px) rotateX('+(pose.rx*k).toFixed(2)+'deg) rotateY('+(pose.ry*k + flipAngle).toFixed(2)+'deg) rotateZ('+(pose.rz*k).toFixed(2)+'deg)';
+    // qué cara mira al frente: la otra se oculta a mano. backface-visibility sola no basta en algunas gráficas
+    // (Chrome pinta la imagen del anverso en su propia capa y se veía por encima del dorso)
+    card.dataset.cara = Math.cos((pose.ry*k + flipAngle) * Math.PI/180) * Math.cos(pose.rx*k * Math.PI/180) < 0 ? 'dorso' : 'anverso';
 
     setLight(pose.rx*k, pose.ry*k);
 
@@ -487,6 +490,8 @@
     marcarActiva();
     card.style.transition = 'transform .6s ease';
     card.style.transform = 'translateY(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)';
+    // vuelve de frente con una transición: mientras tanto decide backface-visibility
+    delete card.dataset.cara;
     setLight(0,0);
   }
 
