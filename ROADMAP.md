@@ -28,10 +28,21 @@ Revisión del 19-dic-2026. Se marca `[x]` lo hecho, con su fecha, en el mismo co
    para las versiones alternativas; comprobado que existen) y TCGplayer como respaldo si falla.
    Lo difícil: saber qué `_pN` es cada versión de TCGplayer («Manga», «Super Alternate Art», «SP»…) **sin mezclar versiones**.
    Hay que sacar ese emparejamiento de una fuente que lo diga (lista de Limitless por carta) o, si no es seguro, dejar TCGplayer.
-2. **Que todo quepa sin desplazar la página** (escritorio 1440 × 900 y 1366 × 768): el panel «Efecto foil» y el enlace de OBS empujan
-   la carta. Opción: efectos y OBS en un panel plegable o en la barra lateral; la carta crece en proporción al hueco que queda.
-3. **Móvil:** para cambiar de expansión hay que bajar más allá del panel de efectos. Orden propuesto: carta → juego y expansión →
-   miniaturas → efectos (plegados). Revisar también el móvil en horizontal.
+2. [x] (19-dic) **Rediseño: todo cabe sin desplazar la página.** Escritorio en tres columnas (efectos y OBS | carta | cartas);
+   tablet, portátil bajo y móvil en horizontal con la carta y un panel con pestañas; móvil en vertical con la carta arriba y las pestañas
+   abajo (la de Cartas, con juego y expansión, la primera). La carta crece en proporción al hueco. Ver «Maqueta» en el README.
+3. [x] (19-dic) **Revisión de errores:**
+   - Quitar una carta anterior a la que se ve cambiaba la carta vista; quitarla a media vuelta usaba un índice que ya no existía.
+   - Cada vuelta rehacía todas las miniaturas (parpadeo, se perdía el foco del teclado); ahora solo cambia la activa y se desplaza a la vista.
+   - Las miniaturas no se podían usar con el teclado (ahora Tab + Intro), y las pestañas se cambian con las flechas.
+   - Los deslizadores de intensidad y relieve quedaban de unos 20 px de ancho en paneles estrechos.
+   - Mientras cargaba decía «Esta expansión no tiene cartas con precio».
+   - «Personalizado» añadía una línea que agrandaba el panel; el estado largo o un error lo agrandaban también.
+   - OBS sin red se quedaba con el error hasta 6 horas: ahora reintenta al minuto. Un `brillo=` que no existe dejaba la carta sin brillo.
+   - Una imagen sin respaldo que fallaba salía rota: ahora sale el aviso con el nombre de la carta.
+   - El generador apuntaba imágenes de pokemontcg.io que aún no existen (ME06: 46 de 50 daban 404): en las expansiones de menos de
+     6 meses comprueba cada una antes de usarla.
+   - Con «reducir movimiento» en el sistema, la carta flota mucho menos (salvo en OBS).
 
 ## Fase 2 — Mejoras de uso
 

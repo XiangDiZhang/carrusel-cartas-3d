@@ -2,34 +2,75 @@
   --bg:#0b0d12; --panel:#12151d; --line:#232838;
   --ink:#eef0f5; --ink-dim:#8b93a7; --gold:#d9b25c; --gold-soft:#e9d9ab;
   box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:inherit;}
-html{scroll-padding-top:env(safe-area-inset-top,0px);}
-/* solo html a pantalla completa: el body crece con el contenido y el fondo no se corta ni se repite al desplazar en móvil */
-html{height:100%;}
-body{margin:0;background:radial-gradient(circle at 50% 0%,#171b26 0%,var(--bg) 60%) no-repeat var(--bg);color:var(--ink);
-  font-family:'Sora',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100%;overflow-x:hidden;}
-header{width:100%;max-width:520px;padding:20px 20px 6px;text-align:center;}
-h1{font-size:1.1rem;font-weight:700;margin:0 0 4px;}
-p.sub{margin:0;color:var(--ink-dim);font-size:0.82rem;line-height:1.4;}
+/* la página ocupa la pantalla y nunca se desplaza: lo que no cabe se encoge, y solo las miniaturas tienen desplazamiento propio */
+html,body{height:100%;margin:0;overflow:hidden;}
+body{background:radial-gradient(circle at 50% 0%,#171b26 0%,var(--bg) 60%) no-repeat var(--bg);color:var(--ink);
+  font-family:'Sora',system-ui,sans-serif;}
+h1,h2,p{margin:0;}
 
-.deck-panel{width:100%;max-width:520px;padding:14px 20px 0;}
-.thumbs{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin;}
-.thumb{position:relative;flex:0 0 auto;width:58px;height:81px;border-radius:8px;overflow:hidden;
+/* ==== Maqueta ====
+   Base (tablet, portátil bajo, móvil en horizontal): carta a la izquierda y panel con pestañas a la derecha.
+   Escritorio ancho (≥ 1100 × 620): efectos y OBS | carta | cartas, sin pestañas.
+   Móvil en vertical: carta arriba y panel con pestañas abajo. */
+.app{display:grid;height:100vh;height:100dvh;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  grid-template-columns:minmax(0,1fr) clamp(300px,40%,420px);
+  grid-template-rows:auto minmax(0,1fr);
+  grid-template-areas:"top pestanas" "escenario panel";}
+.top{grid-area:top;padding:14px 20px 4px;text-align:center;}
+.top h1{font-size:1.1rem;font-weight:700;}
+.top .sub{margin-top:3px;color:var(--ink-dim);font-size:0.8rem;line-height:1.4;}
+
+/* la carta ocupa todo lo que deja libre su caja (unidades cq de .escenario), en proporción */
+.escenario{grid-area:escenario;min-height:0;min-width:0;container-type:size;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2cqh;padding:0 4%;}
+.stage{position:relative;aspect-ratio:63/88;perspective:1100px;touch-action:none;cursor:grab;flex:none;
+  height:min(calc(93cqh - 84px), calc((100cqw - 64px) * 88 / 63));}
+.controls{display:flex;align-items:center;justify-content:center;gap:14px;flex:none;height:44px;}
+.controls .hint{color:var(--ink-dim);font-size:0.75rem;}
+
+/* pestañas: solo en las maquetas con un panel cada vez */
+.pestanas{grid-area:pestanas;display:flex;gap:4px;padding:8px 10px 0;background:var(--panel);
+  border-left:1px solid var(--line);border-bottom:1px solid var(--line);}
+.pestanas button{flex:1;padding:10px 8px;border:none;border-bottom:2px solid transparent;border-radius:8px 8px 0 0;
+  background:transparent;color:var(--ink-dim);font-size:0.8rem;white-space:nowrap;}
+.pestanas button:hover{color:var(--ink);border-color:transparent;}
+.pestanas button[aria-selected="true"]{color:var(--gold-soft);border-bottom-color:var(--gold);background:rgba(217,178,92,0.06);}
+.pestanas .deck-count{color:var(--ink-dim);font-weight:400;}
+
+/* paneles: tamaño fijo (el de su celda); nunca crecen por lo que tengan dentro */
+.panel{grid-area:panel;min-height:0;min-width:0;overflow:hidden;display:none;flex-direction:column;gap:10px;
+  padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--panel);border-left:1px solid var(--line);}
+.app[data-tab="cartas"] .panel-cartas,.app[data-tab="efecto"] .panel-efecto,.app[data-tab="obs"] .panel-obs{display:flex;}
+.panel-title{font-size:0.9rem;font-weight:700;}
+.panel-title span{color:var(--ink-dim);font-weight:400;font-size:0.8rem;}
+/* con pestañas, la pestaña ya dice qué panel es */
+.panel-cartas > .panel-title,.panel-obs > .panel-title,.panel-efecto .panel-title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+.panel-note{display:none;color:var(--ink-dim);font-size:0.7rem;line-height:1.4;flex:none;}
+.panel-obs{justify-content:center;}
+.panel-efecto{justify-content:space-between;}
+
+/* ==== Miniaturas ==== */
+.thumbs{flex:1 1 0;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));
+  gap:8px;align-content:start;grid-auto-rows:max-content;padding:3px 3px 6px;scrollbar-width:thin;scrollbar-color:var(--line) transparent;overscroll-behavior:contain;}
+.thumbs.arrastrando{cursor:grabbing;user-select:none;}
+.thumb{position:relative;aspect-ratio:63/88;border-radius:8px;overflow:hidden;
   border:2px solid var(--line);cursor:pointer;background:var(--panel);}
+.thumb:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
 .thumb.active{border-color:var(--gold);}
-.thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;-webkit-user-drag:none;}
 .thumb .mini-btn{position:absolute;width:20px;height:20px;border-radius:50%;border:none;
   background:rgba(11,13,18,0.9);color:var(--ink);font-size:11px;line-height:20px;text-align:center;
   cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;}
 .thumb .back-set{top:2px;left:2px;}
 .thumb .remove{top:2px;right:2px;}
+@media (pointer:coarse){ .thumb .mini-btn{width:26px;height:26px;} }
 .thumb.has-back::after{content:'';position:absolute;bottom:3px;left:3px;width:6px;height:6px;
   border-radius:50%;background:var(--gold);}
-.sel-bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px;}
-.sel-bar button,.sel-bar label.btn{padding:8px 13px;font-size:0.78rem;}
+.sel-bar{display:flex;gap:8px;flex:none;}
+.sel-bar button,.sel-bar label.btn{flex:1;padding:7px 10px;font-size:0.75rem;text-align:center;}
 .sel-bar label.btn.disabled{opacity:0.4;pointer-events:none;}
 .thumbs.selecting .mini-btn{display:none;}
 .thumbs.selecting .thumb{opacity:0.55;}
@@ -37,15 +78,12 @@ p.sub{margin:0;color:var(--ink-dim);font-size:0.82rem;line-height:1.4;}
 .thumb .check{position:absolute;bottom:3px;right:3px;width:18px;height:18px;border-radius:50%;
   background:#7cc4ff;color:#0b0d12;font-size:11px;font-weight:700;display:none;align-items:center;justify-content:center;}
 .thumbs.selecting .thumb.selected .check{display:flex;}
-.empty-hint{color:var(--ink-dim);font-size:0.78rem;padding:6px 2px 10px;}
+.empty-hint{display:none;color:var(--ink-dim);font-size:0.78rem;}
 
-.stage-wrap{width:100%;max-width:520px;padding:10px 24px 24px;display:flex;flex-direction:column;
-  align-items:center;gap:16px;flex:1;}
-.stage{position:relative;width:min(66vw,270px);aspect-ratio:63/88;perspective:1100px;touch-action:none;cursor:grab;}
 /* ---- Precio sobre la previsualización ---- */
 .price-tag{position:absolute;right:-6%;bottom:-3.5%;z-index:5;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;
   padding:0.45em 0.8em 0.5em;border-radius:0.7em;background:rgba(11,13,18,0.9);border:1px solid rgba(217,178,92,0.55);
-  box-shadow:0 10px 26px -8px rgba(0,0,0,0.8);font-size:14px;line-height:1.1;transform-origin:center;will-change:transform;}
+  box-shadow:0 10px 26px -8px rgba(0,0,0,0.8);font-size:clamp(12px,2.3cqh,26px);line-height:1.1;transform-origin:center;will-change:transform;}
 body.obs .price-tag{font-size:3.4vh;}
 .price-tag[hidden]{display:none;}
 .price-tag .pt-label{font-size:0.62em;font-weight:600;color:var(--ink-dim);}
@@ -162,17 +200,14 @@ body.obs .price-tag{font-size:3.4vh;}
 .card[data-holo="ninguno"] .holo,.card[data-holo="ninguno"] .glare{display:none;}
 
 /* ---- Efecto foil: brillo y relieve ---- */
-.fx-panel{width:100%;max-width:460px;display:flex;flex-direction:column;gap:12px;padding:12px 14px 14px;
-  border:1px solid var(--line);border-radius:12px;background:var(--panel);}
 .fx-head{display:flex;align-items:center;justify-content:space-between;}
-.fx-title{margin:0;font-size:0.85rem;font-weight:700;color:var(--ink);}
-.fx-reset{padding:5px 10px;font-size:0.72rem;font-weight:600;color:var(--ink-dim);}
+.fx-reset{margin-left:auto;padding:5px 10px;font-size:0.72rem;font-weight:600;color:var(--ink-dim);}
 .fx-group{display:flex;flex-direction:column;gap:8px;}
 .fx-group + .fx-group{padding-top:12px;border-top:1px solid var(--line);}
 .fx-label{color:var(--ink-dim);font-size:0.75rem;}
 .fx-hint{margin:0;color:var(--ink-dim);font-size:0.7rem;line-height:1.35;}
 /* deslizador: nombre a la izquierda, barra en medio y valor de ancho fijo a la derecha (no baila al cambiar) */
-.fx-slider{display:grid;grid-template-columns:8.5em 1fr 5.5em;align-items:center;gap:10px;}
+.fx-slider{display:grid;grid-template-columns:5.6em minmax(0,1fr) 3.4em;align-items:center;gap:10px;}
 .fx-slider label{color:var(--ink-dim);font-size:0.75rem;}
 .fx-slider input[type=range]{width:100%;accent-color:var(--gold);cursor:pointer;}
 .fx-slider input[type=range]:disabled{opacity:0.35;cursor:not-allowed;}
@@ -194,45 +229,6 @@ body.obs .price-tag{font-size:3.4vh;}
 .holo-picker [data-holo="aurora"] .sw{background:linear-gradient(160deg,#0f2a3a 10%,#3fe0b0 45%,#8a7aff 75%,#0f2a3a);}
 .holo-picker [data-holo="ninguno"] .sw{background:linear-gradient(135deg,transparent 46%,var(--ink-dim) 46% 54%,transparent 54%);}
 
-.controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
-button,label.btn{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);
-  font-family:inherit;font-size:0.85rem;font-weight:600;padding:11px 18px;border-radius:10px;
-  cursor:pointer;transition:border-color .15s ease,background .15s ease;}
-button:hover,label.btn:hover{border-color:var(--gold);}
-button:focus-visible,label.btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
-button.primary{background:var(--gold);border-color:var(--gold);color:#1a1406;}
-button.primary:hover{background:var(--gold-soft);border-color:var(--gold-soft);}
-button:disabled{opacity:0.4;cursor:not-allowed;}
-input[type=file]{display:none;}
-.hint{color:var(--ink-dim);font-size:0.78rem;text-align:center;max-width:300px;}
-footer{padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px));color:var(--ink-dim);font-size:0.72rem;}
-
-/* ---- Exportar para OBS ---- */
-.obs-row{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;max-width:460px;}
-.obs-line{display:flex;gap:8px;width:100%;}
-.obs-line button{flex:0 0 auto;padding:9px 14px;}
-.obs-note{margin:0;color:var(--ink-dim);font-size:0.72rem;text-align:center;line-height:1.4;min-height:2.8em;}  /* dos líneas reservadas: el aviso al pulsar no mueve nada */
-.obs-link{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:0.72rem;}
-/* Modo OBS: solo la carta sobre fondo transparente */
-html.obs,body.obs{background:transparent !important;}
-body.obs header,body.obs .sidebar,body.obs .controls,body.obs .fx-panel,
-body.obs .obs-row,body.obs .hint{display:none !important;}
-body.obs .layout,body.obs .main{height:100vh;justify-content:center;}
-body.obs .stage-wrap{justify-content:center;padding:0;flex:1;}
-body.obs .stage{width:auto;height:82vh;}
-
-/* ---- Menú lateral derecho ---- */
-.layout{display:flex;width:100%;flex:1;min-height:100%;align-self:stretch;}
-.main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;}
-.sidebar{flex:0 0 300px;width:300px;background:var(--panel);border-left:1px solid var(--line);
-  display:flex;flex-direction:column;height:100vh;height:100dvh;position:sticky;top:0;overflow-y:auto;}
-.side-title{font-size:0.95rem;font-weight:700;margin:0;padding:18px 16px 4px;}
-.side-title span{color:var(--ink-dim);font-weight:400;font-size:0.8rem;}
-.sidebar .deck-panel{max-width:none;padding:10px 16px 0;flex:1;}
-.sidebar .sel-bar{justify-content:flex-start;}
-.sidebar .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px;overflow:visible;padding:4px 0 12px;}
-.sidebar .thumb{width:auto;height:auto;aspect-ratio:63/88;}
-.sidebar footer{padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));}
 /* ---- Esquinas: recorte proporcional al tamaño de la carta ----
    Las imágenes oficiales traen las esquinas en blanco. El radio va en % para que
    recorte igual en la miniatura, en el carrusel y en OBS a pantalla grande. El
@@ -258,77 +254,136 @@ button:active,label.btn:active{transform:translateY(1px) scale(0.98);}
   button,label.btn{transition:border-color .15s ease,background .15s ease;}
   button:active,label.btn:active{transform:none;}
 }
-/* ---- Moneda y número de cartas ---- */
-.view-opts{display:flex;flex-direction:column;gap:10px;margin:2px 0 14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);}
-.opt-row{display:flex;flex-direction:column;gap:6px;}
-.opt-label{color:var(--ink-dim);font-size:0.75rem;}
-.seg{display:flex;gap:6px;}
-.seg button{flex:1;padding:8px 10px;font-size:0.8rem;}
-.seg button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold-soft);}
-.limit-row{display:flex;gap:8px;}
-.limit-row select,.limit-row input{font-family:inherit;font-size:0.82rem;font-weight:600;color:var(--ink);background:var(--panel);
-  border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0;}
-.limit-row select{flex:1;cursor:pointer;}
-.limit-row input{width:84px;}
-.limit-row select:focus-visible,.limit-row input:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
-.opt-hint{margin:0;color:var(--ink-dim);font-size:0.7rem;}
-/* ---- Selector de expansión ---- */
-.set-picker{padding:10px 16px 4px;display:flex;flex-direction:column;gap:6px;}
-.set-picker label{color:var(--ink-dim);font-size:0.75rem;}
-.set-picker select{appearance:none;-webkit-appearance:none;width:100%;font-family:inherit;font-size:0.82rem;font-weight:600;
-  color:var(--ink);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23d9b25c' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;
-  border:1px solid var(--line);border-radius:10px;padding:10px 32px 10px 12px;cursor:pointer;}
-.set-picker select:hover{border-color:var(--gold);}
-.set-picker select:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
-.set-picker select:disabled{opacity:0.5;cursor:progress;}
-.set-status{margin:0;color:var(--ink-dim);font-size:0.72rem;line-height:1.4;min-height:1em;}
-.set-status.error{color:#ff9b8f;}
 .thumb .price{position:absolute;left:3px;right:3px;bottom:3px;padding:2px 4px;border-radius:5px;background:rgba(11,13,18,0.88);
   color:var(--gold-soft);font-size:10px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;}
 .thumb.has-price.has-back::after{display:none;}
 .thumbs.selecting .thumb .price{display:none;}
-@media (max-width:760px){
-  .layout{flex-direction:column;}
-  .sidebar{flex:none;width:100%;height:auto;position:static;border-left:none;border-top:1px solid var(--line);}
+
+/* ==== Botones y campos ==== */
+button,label.btn{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  font-family:inherit;font-size:0.85rem;font-weight:600;padding:11px 18px;border-radius:10px;
+  cursor:pointer;transition:border-color .15s ease,background .15s ease;}
+button:hover,label.btn:hover{border-color:var(--gold);}
+button:focus-visible,label.btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+button.primary{background:var(--gold);border-color:var(--gold);color:#1a1406;}
+button.primary:hover{background:var(--gold-soft);border-color:var(--gold-soft);}
+button:disabled{opacity:0.4;cursor:not-allowed;}
+#playBtn{min-width:8.5em;}
+input[type=file]{display:none;}
+select{appearance:none;-webkit-appearance:none;width:100%;min-width:0;font-family:inherit;font-size:0.8rem;font-weight:600;
+  color:var(--ink);background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23d9b25c' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 10px center;
+  border:1px solid var(--line);border-radius:10px;padding:9px 28px 9px 10px;cursor:pointer;text-overflow:ellipsis;}
+select:hover{border-color:var(--gold);}
+select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+select:disabled{opacity:0.5;cursor:progress;}
+
+/* ---- Juego y expansión: en una fila (juego estrecho, expansión ancha) ---- */
+.set-picker{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:8px;flex:none;}
+.campo{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.campo label{color:var(--ink-dim);font-size:0.7rem;}
+/* dos líneas fijas: el texto largo o un error no mueven nada (el texto entero va en el title) */
+.set-status{color:var(--ink-dim);font-size:0.7rem;line-height:1.4;height:2.8em;overflow:hidden;flex:none;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;}
+.set-status.error{color:#ff9b8f;}
+
+/* ---- Moneda y número de cartas: una fila ---- */
+.view-opts{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;flex:none;}
+.seg{display:flex;gap:4px;}
+.seg button{flex:1;padding:8px 6px;font-size:0.75rem;white-space:nowrap;}
+.seg button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold-soft);}
+.limit-row{display:flex;gap:6px;min-width:0;}
+.limit-row select{flex:1;}
+.limit-row input{width:4.2em;flex:none;font-family:inherit;font-size:0.8rem;font-weight:600;color:var(--ink);background:var(--bg);
+  border:1px solid var(--line);border-radius:10px;padding:8px 6px;text-align:center;}
+
+/* ---- Efecto foil ---- */
+.panel-efecto .fx-group{flex:none;}
+.panel-efecto .fx-brillo{flex:1 1 auto;min-height:0;}
+.holo-picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px;}
+.holo-picker button{padding:7px 8px;min-height:34px;}
+
+/* ---- OBS ---- */
+.obs-line{display:flex;gap:8px;width:100%;}
+.obs-line button{flex:0 0 auto;padding:9px 14px;}
+.obs-link{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:0.72rem;}
+.obs-note{color:var(--ink-dim);font-size:0.72rem;line-height:1.4;min-height:4.2em;}  /* tres líneas reservadas: el aviso al pulsar no mueve nada */
+
+.obs-pasos{margin:0;padding:12px 14px 12px 32px;border:1px solid var(--line);border-radius:12px;background:var(--bg);
+  color:var(--ink-dim);font-size:0.75rem;line-height:1.5;display:flex;flex-direction:column;gap:6px;}
+.obs-pasos li::marker{color:var(--gold);font-weight:700;}
+
+/* ==== Escritorio ancho: tres columnas, todo a la vista ==== */
+@media (min-width:1100px) and (min-height:620px){
+  .app{grid-template-columns:clamp(280px,22vw,340px) minmax(0,1fr) clamp(300px,25vw,400px);
+    grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:"efecto top cartas" "efecto escenario cartas" "obs escenario cartas";}
+  .pestanas{display:none;}
+  .panel{display:flex !important;padding:16px;}
+  .panel-cartas{grid-area:cartas;}
+  .panel-efecto{grid-area:efecto;border-left:none;border-right:1px solid var(--line);}
+  .panel-obs{grid-area:obs;border-left:none;border-right:1px solid var(--line);border-top:1px solid var(--line);gap:8px;}
+  .panel-cartas > .panel-title,.panel-obs > .panel-title,.panel-efecto .panel-title{position:static;width:auto;height:auto;overflow:visible;clip:auto;}
+  .panel-note{display:block;}
+  .obs-pasos{display:none;}
+  .top{padding-top:20px;}
+  /* los brillos en dos columnas que crecen con la altura libre (sin huecos) */
+  .panel-efecto{justify-content:flex-start;}
+  .panel-efecto .fx-brillo{display:flex;flex-direction:column;}
+  .panel-efecto .holo-picker{grid-template-columns:1fr 1fr;grid-auto-rows:minmax(32px,1fr);flex:1 1 0;min-height:0;}
+  .set-picker{grid-template-columns:1fr;}
+  .obs-note{min-height:5.6em;}
+}
+/* escritorio alto: los brillos son fichas con la muestra grande encima del nombre */
+@media (min-width:1100px) and (min-height:780px){
+  .panel-efecto .holo-picker button{flex-direction:column;justify-content:center;gap:6px;text-align:center;}
+  .panel-efecto .holo-picker .sw{width:clamp(16px,3.2vh,30px);height:clamp(16px,3.2vh,30px);}
 }
 
-/* ---- Espacio de archivos ---- */
-/* ---- Responsive y centrado ---- */
-.main{justify-content:center;min-height:100vh;min-height:100dvh;padding:12px 0;}
-.stage-wrap{flex:0 0 auto;max-width:640px;padding:10px 20px 24px;}
-.stage{width:clamp(190px, min(30vw, calc(44vh * 63 / 88)), 400px);}
-.fx-panel,.obs-row,.hint{margin-inline:auto;}
-@media (max-width:1100px){
-  .sidebar{flex-basis:280px;width:280px;}
-  .stage{width:clamp(190px, min(40vw, calc(44vh * 63 / 88)), 380px);}
+/* ==== Móvil en vertical: carta arriba, panel abajo ==== */
+@media (max-width:760px) and (orientation:portrait){
+  .app{grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto minmax(0,1.15fr) auto minmax(0,1fr);
+    grid-template-areas:"top" "escenario" "pestanas" "panel";}
+  .top{padding:8px 14px 0;}
+  .top h1{font-size:0.95rem;}
+  .top .sub{display:none;}
+  .pestanas,.panel{border-left:none;}
+  .pestanas{border-top:1px solid var(--line);padding-top:6px;}
+  .controls{height:40px;}
+  .controls .hint{display:none;}
+  .stage{height:min(calc(93cqh - 62px), calc((100cqw - 56px) * 88 / 63));}
+  .holo-picker{grid-template-columns:repeat(3,minmax(0,1fr));}
 }
-@media (max-width:760px){
-  .main{min-height:auto;padding:4px 0 8px;}
-  header{padding:16px 16px 4px;}
-  .stage-wrap{padding:8px 16px 20px;gap:14px;}
-  .stage{width:min(68vw, 300px, calc(60vh * 63 / 88));}
-  .price-tag{right:-3%;font-size:13px;}
-  .holo-picker button{padding:7px 11px;}
-  /* ancho completo: si no, la regla de 1100px de arriba lo deja en 280px */
-  .sidebar{height:auto;min-height:0;flex-basis:auto;width:100%;}
-  .side-title{text-align:center;}
-  .sidebar .sel-bar{justify-content:center;}
-  .set-picker{max-width:452px;margin-inline:auto;width:100%;}
-  .view-opts{max-width:420px;margin-inline:auto;}
-  .sidebar .thumbs{grid-template-columns:repeat(auto-fill,minmax(80px,1fr));}
+/* pantallas bajas (móvil en horizontal): sin subtítulo ni ayuda, todo más compacto */
+@media (max-height:500px){
+  .top{display:none;}
+  .app{grid-template-areas:"escenario pestanas" "escenario panel";}
+  .top h1{font-size:0.9rem;}
+  .top .sub,.controls .hint,.fx-hint,.obs-pasos li:nth-child(4){display:none;}
+  .controls{height:38px;}
+  .stage{height:min(calc(93cqh - 56px), calc((100cqw - 56px) * 88 / 63));}
+  #playBtn{padding:8px 14px;}
+  .panel{gap:7px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));}
+  .pestanas{padding-top:4px;}
+  .pestanas button{padding:7px 6px;}
+  .campo label{display:none;}
+  .holo-picker{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;}
+  .holo-picker button{min-height:30px;padding:5px 7px;}
 }
 @media (max-width:380px){
-  .stage{width:min(74vw, 280px);}
-  .holo-picker button{padding:6px 9px;font-size:0.72rem;}
+  .holo-picker button{padding:6px 7px;font-size:0.7rem;}
 }
-@media (min-width:761px) and (max-height:900px){
-  .main{padding:4px 0;}
-  header{padding-top:10px;}
-  .stage-wrap{gap:11px;padding-bottom:10px;}
-  .obs-note{font-size:0.68rem;}
-  .stage{width:clamp(190px, min(30vw, calc(41vh * 63 / 88)), 400px);}
+
+/* poco alto para la lista (móvil): las miniaturas van en una tira horizontal que ocupa todo el alto libre y se arrastra de lado */
+@media (max-width:760px) and (orientation:portrait), (max-height:500px){
+  .thumbs{grid-auto-flow:column;grid-template-columns:none;grid-template-rows:minmax(0,1fr);grid-auto-rows:auto;
+    grid-auto-columns:max-content;align-content:stretch;overflow-x:auto;overflow-y:hidden;min-height:64px;}
+  .thumb{height:100%;width:auto;}
 }
-/* OBS mantiene su propio tamaño */
-body.obs .main{min-height:0;padding:0;}
-body.obs .stage-wrap{max-width:none;}
-body.obs .stage{width:auto;height:82vh;}
+
+/* ==== Modo OBS: solo la carta sobre fondo transparente ==== */
+html.obs,body.obs{background:transparent !important;}
+body.obs .app{grid-template-columns:1fr;grid-template-rows:1fr;grid-template-areas:"escenario";padding:0;}
+body.obs .top,body.obs .pestanas,body.obs .panel,body.obs .controls{display:none !important;}
+body.obs .escenario{padding:0;}
+body.obs .stage{height:82vh;width:auto;}

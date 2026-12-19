@@ -61,6 +61,12 @@ function CartasPtcg($setId){
   catch { return $null }
   return $mapa
 }
+# las expansiones recién salidas aún no tienen todas sus imágenes grandes en pokemontcg.io: contesta 404 con una de relleno
+# que el navegador pinta igual. En esas (menos de 6 meses) se comprueba cada imagen antes de usarla.
+function ExisteImagen($url){
+  try { return (Invoke-WebRequest -Uri $url -Method Head -UseBasicParsing -TimeoutSec 30 -UserAgent $UA).StatusCode -eq 200 }
+  catch { return $false }
+}
 function CartasTcgdex($nombreGrupo){
   $id = $tcgdexSets[(& $normal $nombreGrupo)]
   if(-not $id){ return $null }
@@ -111,10 +117,14 @@ foreach($juego in $JUEGOS.Keys){
       $ps = $ptcgSets[(& $normalEstricto $g.name)]
       $pm = if($ps){ CartasPtcg $ps } else { $null }
       if($pm){
+        $reciente = ($ahora - $salidaSet).TotalDays -lt 183
         foreach($c in $cartas){
           $o = $pm[(& $numero $c.id)]
           # s = ruta de la imagen en images.pokemontcg.io («sv8/238»)
-          if($o -and (& $nombreCarta $o.name) -eq (& $nombreCarta $c.n)){ $c | Add-Member -NotePropertyName s -NotePropertyValue "$ps/$($o.number)" }
+          if($o -and (& $nombreCarta $o.name) -eq (& $nombreCarta $c.n)){
+            $ruta = "$ps/$($o.number)"
+            if(-not $reciente -or (ExisteImagen "https://images.pokemontcg.io/${ruta}_hires.png")){ $c | Add-Member -NotePropertyName s -NotePropertyValue $ruta }
+          }
         }
       }
     }

@@ -6,14 +6,30 @@ En línea: https://xiangdizhang.github.io/carrusel-cartas-3d/
 ## Estructura
 
 - `index.html`: la página.
-- `css/estilos.css`: todos los estilos.
+- `css/estilos.css`: todos los estilos, con la maqueta de cada tamaño de pantalla (ver «Maqueta»).
 - `js/consulta.js`: las consultas (expansiones, cartas, precios y cambio $ → €).
-- `js/app.js`: el carrusel (animación, miniaturas, selector, enlace para OBS).
+- `js/app.js`: el carrusel (animación, miniaturas, pestañas, selector, enlace para OBS).
 - `assets/reversos/`: reversos por defecto (One Piece normal y líder, Pokémon).
 - `herramientas/actualizar-datos.ps1`: descarga de TCGCSV los datos de TCGplayer.
 - `herramientas/local.mjs`: la web en local (http://localhost:8092) para probar antes de subir.
 - `CLAUDE.md`: normas para trabajar en el repo. `ROADMAP.md`: qué falta y en qué orden.
 - `.github/workflows/datos.yml`: tarea diaria que ejecuta lo anterior y lo publica en la rama `datos`.
+
+## Maqueta
+
+La página ocupa siempre la pantalla y nunca se desplaza; la carta crece en proporción al hueco que tiene, y lo que no cabe se encoge.
+Solo la lista de miniaturas tiene desplazamiento propio, y también se arrastra con el ratón.
+
+| Pantalla | Disposición |
+|---|---|
+| Escritorio (≥ 1100 × 620) | Efecto foil y OBS a la izquierda · carta en el centro · cartas a la derecha |
+| Tablet, portátil bajo, móvil en horizontal | Carta a la izquierda · panel con pestañas (Cartas, Efecto foil, OBS) a la derecha |
+| Móvil en vertical | Carta arriba · panel con pestañas abajo |
+
+- Las miniaturas toman tantas columnas como hagan falta para caber todas a la vista; si no caben ni pequeñas, se desplazan.
+  En el móvil (poco alto) van en una tira horizontal que ocupa todo el alto libre.
+- Las cajas tienen tamaño fijo: el texto de estado reserva dos líneas (el texto completo sale al pasar el ratón) y el aviso del enlace de OBS, tres.
+- Hay que revisar siempre en 1440 × 900, 1366 × 768, 1024 × 768, 390 × 844, 844 × 390 y el modo OBS.
 
 ## De dónde salen precios e imágenes
 
@@ -39,7 +55,7 @@ Para probar cambios del generador, crea `datos/` con `herramientas\actualizar-da
 
 ## Enlace para OBS
 
-El botón «Enlace para OBS» crea y copia un enlace a esta misma página con la configuración actual, por ejemplo:
+El botón «Copiar enlace» (panel «Enlace para OBS») crea y copia un enlace a esta misma página con la configuración actual, por ejemplo:
 
 `https://xiangdizhang.github.io/carrusel-cartas-3d/?obs=1&juego=pkm&exp=24722&n=5&brillo=oro&int=35&moneda=USD`
 

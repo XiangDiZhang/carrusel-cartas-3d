@@ -12,46 +12,97 @@
 </head>
 <body>
 
-<div class="layout">
-  <main class="main">
-    <header>
-  <h1>Carrusel de cartas 3D</h1>
-  <p class="sub">Las cartas más caras de cada expansión, con su precio del día. Cada una flota un rato, da la vuelta enseñando su reverso y pasa a la siguiente.</p>
-</header>
-    <div class="stage-wrap">
-  <div class="stage" id="stage">
-    <div class="card" id="card" data-holo="arcoiris" data-relieve="no">
-      <div class="face front">
-        <div class="placeholder" id="placeholder"><div class="glyph"><svg class="ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z"/></svg></div><span>Cargando cartas…</span></div>
-        <img id="frontImg" style="display:none;" alt="Anverso">
-        <!-- relieve: la propia imagen hace de mapa de alturas y se ilumina según la inclinación (filtros del final) -->
-        <img class="relief relief-shade" id="reliefShade" alt="" aria-hidden="true">
-        <div class="relief-foil">
-          <img class="relief relief-shine" id="reliefShine" alt="" aria-hidden="true">
-          <div class="holo relief-holo"></div>
+<!-- Maqueta (css/estilos.css): la página ocupa la pantalla y nunca se desplaza.
+     Escritorio ancho: efectos y OBS | carta | cartas. Resto: carta + un panel con pestañas (Cartas, Efecto foil, OBS). -->
+<div class="app" id="app" data-tab="cartas">
+  <header class="top">
+    <h1>Carrusel de cartas 3D</h1>
+    <p class="sub">Las cartas más caras de cada expansión, con su precio del día.</p>
+  </header>
+
+  <section class="escenario" aria-label="Carta">
+    <div class="stage" id="stage" title="En pausa, arrastra la carta para inclinarla">
+      <div class="card" id="card" data-holo="arcoiris" data-relieve="no">
+        <div class="face front">
+          <div class="placeholder" id="placeholder"><div class="glyph"><svg class="ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z"/></svg></div><span id="placeholderText">Cargando cartas…</span></div>
+          <img id="frontImg" style="display:none;" alt="Anverso">
+          <!-- relieve: la propia imagen hace de mapa de alturas y se ilumina según la inclinación (filtros del final) -->
+          <img class="relief relief-shade" id="reliefShade" alt="" aria-hidden="true">
+          <div class="relief-foil">
+            <img class="relief relief-shine" id="reliefShine" alt="" aria-hidden="true">
+            <div class="holo relief-holo"></div>
+          </div>
+          <!-- el brillo va dentro del anverso: al girar, el reverso se ve sin holo -->
+          <div class="holo" id="holo"></div>
+          <div class="glare"></div>
         </div>
-        <!-- el brillo va dentro del anverso: al girar, el reverso se ve sin holo -->
-        <div class="holo" id="holo"></div>
-        <div class="glare"></div>
+        <div class="face back">
+          <div class="back-pattern" id="backPattern"><span>?</span></div>
+          <img id="backImg" style="display:none;" alt="Reverso">
+        </div>
       </div>
-      <div class="face back">
-        <div class="back-pattern" id="backPattern"><span>?</span></div>
-        <img id="backImg" style="display:none;" alt="Reverso">
-      </div>
+      <div class="price-tag" id="priceTag" hidden><span class="pt-label">Precio medio</span><span class="pt-value" id="priceVal"></span></div>
     </div>
-    <div class="price-tag" id="priceTag" hidden><span class="pt-label">Precio medio</span><span class="pt-value" id="priceVal"></span></div>
+    <div class="controls">
+      <button id="playBtn" class="primary" disabled>Pausar</button>
+      <p class="hint">En pausa, arrastra la carta para inclinarla.</p>
+    </div>
+  </section>
+
+  <div class="pestanas" role="tablist" aria-label="Paneles">
+    <button type="button" role="tab" id="tabCartas" data-tab="cartas" aria-controls="pCartas" aria-selected="true">Cartas <span class="deck-count" id="tabCount"></span></button>
+    <button type="button" role="tab" id="tabEfecto" data-tab="efecto" aria-controls="pEfecto" aria-selected="false" tabindex="-1">Efecto foil</button>
+    <button type="button" role="tab" id="tabObs" data-tab="obs" aria-controls="pObs" aria-selected="false" tabindex="-1">OBS</button>
   </div>
 
-  <div class="controls">
-    <button id="playBtn" class="primary" disabled>Pausar</button>
-  </div>
+  <!-- Cartas: juego, expansión, opciones y miniaturas -->
+  <section class="panel panel-cartas" id="pCartas" role="tabpanel" aria-labelledby="tabCartas">
+    <h2 class="panel-title">Cartas <span id="deckCount"></span></h2>
+    <div class="set-picker">
+      <div class="campo campo-juego">
+        <label for="gameSelect">Juego</label>
+        <select id="gameSelect">
+          <option value="op" selected>One Piece</option>
+          <option value="pkm">Pokémon</option>
+        </select>
+      </div>
+      <div class="campo campo-exp">
+        <label for="setSelect">Expansión</label>
+        <select id="setSelect"></select>
+      </div>
+    </div>
+    <p class="set-status" id="setStatus" aria-live="polite"></p>
+    <div class="view-opts" id="viewOpts">
+      <div class="seg" id="curSeg" role="group" aria-label="Moneda">
+        <button type="button" data-cur="EUR" aria-pressed="true">€ Euros</button>
+        <button type="button" data-cur="USD" aria-pressed="false">$ Dólares</button>
+      </div>
+      <div class="limit-row">
+        <select id="limitSelect" aria-label="Cartas por expansión">
+          <option value="10" selected>Top 10</option>
+          <option value="20">Top 20</option>
+          <option value="30">Top 30</option>
+          <option value="50">Top 50</option>
+          <option value="custom">Otro…</option>
+        </select>
+        <input type="number" id="limitCustom" min="1" max="50" step="1" value="15" inputmode="numeric"
+               aria-label="Número de cartas (1 a 50, Intro para aplicar)" title="De 1 a 50; pulsa Intro" hidden>
+      </div>
+    </div>
+    <div class="sel-bar" id="selBar"></div>
+    <input type="file" id="bulkBackInput" accept="image/*">
+    <div class="thumbs arrastrable" id="thumbs" aria-label="Cartas de la expansión"></div>
+    <p class="empty-hint" id="emptyHint">Esta expansión no tiene cartas con precio.</p>
+    <p class="panel-note">Las cartas normales llevan el reverso azul y los líderes el rojo. Para poner otro, pulsa la flecha circular de la miniatura.</p>
+  </section>
+
   <!-- Efecto foil: el brillo (tipo + intensidad) y el relieve (intensidad), cada uno con su valor a la vista -->
-  <section class="fx-panel" aria-labelledby="fxTitle">
+  <section class="panel panel-efecto" id="pEfecto" role="tabpanel" aria-labelledby="tabEfecto">
     <div class="fx-head">
-      <h2 class="fx-title" id="fxTitle">Efecto foil</h2>
+      <h2 class="panel-title" id="fxTitle">Efecto foil</h2>
       <button type="button" class="fx-reset" id="fxReset">Restablecer</button>
     </div>
-    <div class="fx-group">
+    <div class="fx-group fx-brillo">
       <span class="fx-label" id="holoLabel">Brillo</span>
       <div class="holo-picker" id="holoPicker" role="group" aria-labelledby="holoLabel">
         <button data-holo="original" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Original</button>
@@ -66,7 +117,7 @@
         <button data-holo="ninguno" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Sin brillo</button>
       </div>
       <div class="fx-slider">
-        <label for="intRange">Intensidad del brillo</label>
+        <label for="intRange">Intensidad</label>
         <input type="range" id="intRange" min="0" max="300" step="5" value="35">
         <output id="intVal" for="intRange">35 %</output>
       </div>
@@ -80,59 +131,22 @@
       <p class="fx-hint">Contornos y letras sobresalen, y el color del brillo se concentra en ellos.</p>
     </div>
   </section>
-  <div class="obs-row">
+
+  <!-- OBS: enlace a esta página con la configuración actual -->
+  <section class="panel panel-obs" id="pObs" role="tabpanel" aria-labelledby="tabObs">
+    <h2 class="panel-title">Enlace para OBS</h2>
     <div class="obs-line">
-      <button id="obsBtn" disabled>Enlace para OBS</button>
+      <button id="obsBtn" disabled>Copiar enlace</button>
       <input type="text" id="obsLink" class="obs-link" readonly placeholder="Aquí aparecerá el enlace" aria-label="Enlace para OBS">
     </div>
     <p class="obs-note" id="obsNote">Con la expansión y el efecto foil actuales. En OBS: Fuente → Navegador → pégalo en «URL»; los precios se consultan al cargar.</p>
-  </div>
-  <p class="hint">En pausa puedes arrastrar la carta con el dedo o el ratón para inclinarla tú.</p>
-</div>
-  </main>
-  <aside class="sidebar">
-    <h2 class="side-title">Cartas <span id="deckCount"></span></h2>
-    <div class="set-picker">
-      <label for="gameSelect">Juego</label>
-      <select id="gameSelect">
-        <option value="op" selected>One Piece</option>
-        <option value="pkm">Pokémon</option>
-      </select>
-      <label for="setSelect">Cartas más caras por expansión</label>
-      <select id="setSelect"></select>
-      <p class="set-status" id="setStatus"></p>
-    </div>
-    <div class="deck-panel">
-  <div class="sel-bar" id="selBar"></div>
-  <div class="view-opts" id="viewOpts">
-    <div class="opt-row">
-      <span class="opt-label" id="curLabel">Moneda</span>
-      <div class="seg" id="curSeg" role="group" aria-labelledby="curLabel">
-        <button type="button" data-cur="EUR" aria-pressed="true">€ Euros</button>
-        <button type="button" data-cur="USD" aria-pressed="false">$ Dólares</button>
-      </div>
-    </div>
-    <div class="opt-row">
-      <label class="opt-label" for="limitSelect">Cartas por expansión</label>
-      <div class="limit-row">
-        <select id="limitSelect">
-          <option value="10" selected>Top 10</option>
-          <option value="20">Top 20</option>
-          <option value="30">Top 30</option>
-          <option value="50">Top 50</option>
-          <option value="custom">Personalizado</option>
-        </select>
-        <input type="number" id="limitCustom" min="1" max="50" step="1" value="15" inputmode="numeric" aria-label="Número de cartas" hidden>
-      </div>
-      <p class="opt-hint" id="limitHint" hidden>Escribe de 1 a 50 y pulsa Intro.</p>
-    </div>
-  </div>
-  <input type="file" id="bulkBackInput" accept="image/*">
-  <div class="thumbs" id="thumbs"></div>
-  <p class="empty-hint" id="emptyHint">Esta expansión no tiene cartas con precio.</p>
-</div>
-    <footer>Las cartas normales llevan el reverso azul y los líderes el rojo. Si quieres otro reverso, pulsa el icono de flecha circular en la miniatura.</footer>
-  </aside>
+    <ol class="obs-pasos">
+      <li>Elige la expansión, el número de cartas y el efecto foil.</li>
+      <li>Pulsa «Copiar enlace».</li>
+      <li>En OBS: Fuentes → + → Navegador, y pega el enlace en «URL» (por ejemplo a 1080 × 1080).</li>
+      <li>Fondo transparente: solo se ven la carta y su precio. Los precios se actualizan solos cada 6 horas.</li>
+    </ol>
+  </section>
 </div>
 
 <!-- Filtros del relieve: la luminosidad de la carta pasa a ser la altura (claro = sube) y se ilumina con una luz
@@ -162,6 +176,6 @@
 </svg>
 
 <script src="js/consulta.js"></script>
-<script src="js/app.js" id="app"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

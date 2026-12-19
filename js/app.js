@@ -5,6 +5,8 @@
   // ---- Ajustes ----
   const SHOW_MS = 5000;   // tiempo que se muestra cada carta flotando
   const FLIP_MS = 1900;   // duración de la vuelta completa (lenta y suave)
+  // con «reducir movimiento» en el sistema, la carta flota mucho menos (salvo en OBS, que es para el directo)
+  const AMP_MAX = !OBS && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.3 : 1;
 
   const thumbsEl = document.getElementById('thumbs');
   const emptyHint = document.getElementById('emptyHint');
@@ -42,6 +44,7 @@
   const card = document.getElementById('card');
   const holo = document.getElementById('holo');
   const placeholder = document.getElementById('placeholder');
+  const placeholderText = document.getElementById('placeholderText');
   const frontImg = document.getElementById('frontImg');
   const backImg = document.getElementById('backImg');
   const backPattern = document.getElementById('backPattern');
@@ -79,6 +82,56 @@
     back: '<svg class="ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M228,128a100,100,0,0,1-98.66,100H128a99.39,99.39,0,0,1-68.62-27.29,12,12,0,0,1,16.48-17.45,76,76,0,1,0-1.57-109c-.13.13-.25.25-.39.37L54.89,92H72a12,12,0,0,1,0,24H24a12,12,0,0,1-12-12V56a12,12,0,0,1,24,0V76.72L57.48,57.06A100,100,0,0,1,228,128Z"/></svg>',
     check: '<svg class="ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></svg>'
   };
+  // ---- Lo que tiene desplazamiento también se arrastra con el ratón (con el dedo ya se desplaza solo) ----
+  const arrastre = {activo: false};   // mientras se arrastra, la miniatura activa no se recoloca sola
+  function hacerArrastrable(el){
+    // vale para listas verticales y para la tira horizontal del móvil
+    let id = null, x0 = 0, y0 = 0, sx0 = 0, sy0 = 0, movido = false;
+    el.addEventListener('pointerdown', e=>{
+      if(e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('.mini-btn')) return;
+      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; sx0 = el.scrollLeft; sy0 = el.scrollTop; movido = false;
+    });
+    el.addEventListener('pointermove', e=>{
+      if(e.pointerId !== id) return;
+      const dx = e.clientX - x0, dy = e.clientY - y0;
+      if(!movido){
+        if(Math.hypot(dx, dy) < 6) return;   // un clic con algo de temblor sigue siendo un clic
+        movido = true; arrastre.activo = true; el.setPointerCapture(id); el.classList.add('arrastrando');
+      }
+      el.scrollLeft = sx0 - dx; el.scrollTop = sy0 - dy;
+    });
+    const fin = e=>{
+      if(e.pointerId !== id) return;
+      id = null; el.classList.remove('arrastrando');
+      if(!movido) return;
+      // el clic que llega al soltar no elige carta
+      const tragar = ev=>{ ev.stopPropagation(); ev.preventDefault(); };
+      el.addEventListener('click', tragar, {capture: true, once: true});
+      setTimeout(()=>{ el.removeEventListener('click', tragar, {capture: true}); arrastre.activo = false; }, 0);
+    };
+    el.addEventListener('pointerup', fin);
+    el.addEventListener('pointercancel', fin);
+  }
+  hacerArrastrable(thumbsEl);
+
+  // ---- Miniaturas sin huecos: tantas columnas como hagan falta para que todas quepan a la vista, lo más grandes posible.
+  // Si no caben ni pequeñas (Top 50), la cuadrícula normal con desplazamiento. En la tira horizontal del móvil no se toca.
+  const GAP = 8, MIN_W = 60, MAX_W = 130;
+  function ajustarColumnas(){
+    thumbsEl.style.gridTemplateColumns = '';
+    const n = thumbsEl.children.length;
+    if(!n || getComputedStyle(thumbsEl).gridAutoFlow.includes('column')) return;
+    const W = thumbsEl.clientWidth - 6, H = thumbsEl.clientHeight - 9;   // menos el relleno de la lista
+    if(W <= 0 || H <= 0) return;
+    for(let c = Math.max(1, Math.ceil((W + GAP) / (MAX_W + GAP))); c <= 10; c++){
+      const w = (W - GAP * (c - 1)) / c;
+      if(w < MIN_W) break;
+      const filas = Math.ceil(n / c), alto = filas * w * 88 / 63 + GAP * (filas - 1);
+      if(alto <= H){ thumbsEl.style.gridTemplateColumns = 'repeat(' + c + ', minmax(0,1fr))'; return; }
+    }
+  }
+  new ResizeObserver(ajustarColumnas).observe(thumbsEl);
+
   // esqueleto de carga con la forma final de las miniaturas
   function showSkeleton(n){
     thumbsEl.innerHTML = '';
@@ -86,22 +139,46 @@
     emptyHint.style.display = 'none';
     for(let k=0;k<Math.min(n,12);k++){ const d = document.createElement('div'); d.className = 'thumb skeleton'; d.setAttribute('aria-hidden','true'); thumbsEl.appendChild(d); }
     thumbsEl.setAttribute('aria-busy','true');
+    ajustarColumnas();
+  }
+  // al pasar de carta solo cambia la miniatura marcada (rehacerlas todas cada vez hacía parpadear las imágenes y
+  // perder el foco del teclado), y la nueva se desplaza a la vista dentro de su lista, sin mover la página
+  function marcarActiva(){
+    let activa = null;
+    thumbsEl.querySelectorAll('.thumb').forEach((t, i)=>{ t.classList.toggle('active', i === current); if(i === current) activa = t; });
+    if(!activa || arrastre.activo) return;
+    // posición de la miniatura dentro de la lista (vertical en escritorio, horizontal en el móvil)
+    const a = activa.getBoundingClientRect(), l = thumbsEl.getBoundingClientRect();
+    const dy = a.top < l.top ? a.top - l.top - 4 : a.bottom > l.bottom ? a.bottom - l.bottom + 6 : 0;
+    const dx = a.left < l.left ? a.left - l.left - 4 : a.right > l.right ? a.right - l.right + 6 : 0;
+    if(dx || dy) thumbsEl.scrollBy({left: dx, top: dy, behavior: 'smooth'});
+  }
+  function elegirCarta(i){
+    if(phase==='flip') return;
+    current = i; setFaces(i, i); marcarActiva();
+    phaseStart = performance.now();
   }
   function renderThumbs(){
     thumbsEl.removeAttribute('aria-busy');
     thumbsEl.innerHTML = '';
     thumbsEl.classList.toggle('selecting', selectMode);
-    emptyHint.style.display = cards.length ? 'none' : 'block';
+    emptyHint.style.display = cards.length || !activeSet ? 'none' : 'block';   // (sin expansión cargada aún, no es que no tenga cartas)
     renderSelBar();
-    document.getElementById('deckCount').textContent = cards.length ? '('+cards.length+')' : '';
+    const cuenta = cards.length ? '('+cards.length+')' : '';
+    document.getElementById('deckCount').textContent = cuenta;
+    document.getElementById('tabCount').textContent = cuenta;
     cards.forEach((c, i)=>{
       const inputId = 'backInput_' + (uid++);
       const t = document.createElement('div');
       t.className = 'thumb' + (i===current?' active':'') + (c.back?' has-back':'') + (selected.has(c)?' selected':'') + (c.price!=null?' has-price':'');
+      // se puede usar con el teclado: Tab hasta la miniatura e Intro o espacio
+      t.tabIndex = 0; t.setAttribute('role', 'button');
+      t.setAttribute('aria-label', (c.name || 'Carta ' + (i+1)) + (c.price!=null ? ', ' + fmtPrice(c.price) : ''));
+      t.addEventListener('keydown', e=>{ if((e.key === 'Enter' || e.key === ' ') && e.target === t){ e.preventDefault(); t.click(); } });
       if(c.name) t.title = c.name + (c.id ? ' (' + c.id + ')' : '') + (c.price!=null ? ' · ' + fmtPrice(c.price) : '') + (c.precios ? '\n' + sourcesText(c) : '');
       // miniatura pequeña; la imagen grande solo se carga para la carta que se ve (y la siguiente)
       t.innerHTML =
-        '<img src="'+(c.thumb || c.front)+'" alt="Carta '+(i+1)+'" loading="lazy">' +
+        '<img src="'+(c.thumb || c.front)+'" alt="" loading="lazy" draggable="false">' +
         '<label class="mini-btn back-set" for="'+inputId+'" title="Añadir reverso" aria-label="Añadir reverso">' + ICON.back + '</label>' +
         '<button class="mini-btn remove" title="Quitar" aria-label="Quitar">' + ICON.x + '</button>' +
         '<input type="file" id="'+inputId+'" class="back-input" accept="image/*" style="display:none">' +
@@ -114,15 +191,17 @@
           renderThumbs();
           return;
         }
-        if(phase==='flip') return;
-        current = i; setFaces(i, i); renderThumbs();
-        phaseStart = performance.now();
+        elegirCarta(i);
       });
       t.querySelector('.remove').addEventListener('click', (e)=>{
         e.stopPropagation();
         selected.delete(c);
+        // la carta que se ve sigue siendo la misma si se quita otra (antes, quitar una anterior la cambiaba)
+        const vista = cards[current];
         cards.splice(i,1);
-        if(current>=cards.length) current = Math.max(0, cards.length-1);
+        current = vista === c ? Math.min(i, cards.length-1) : cards.indexOf(vista);
+        current = Math.max(0, current);
+        // si se quita a media vuelta, la vuelta se corta: la carta que iba a venir puede ya no estar
         phase = 'show'; phaseStart = performance.now();
         setFaces(current, current);
         renderThumbs(); updateButtons();
@@ -139,6 +218,7 @@
       });
       thumbsEl.appendChild(t);
     });
+    ajustarColumnas();
   }
 
   const selBar = document.getElementById('selBar');
@@ -202,10 +282,14 @@
   function setFront(i){
     setPriceTag(i);
     const c = cards[i];
-    if(!c){ placeholder.style.display='flex'; frontImg.style.display='none'; return; }
+    if(!c){ placeholderText.textContent = activeSet ? 'Sin cartas' : 'Cargando cartas…'; placeholder.style.display='flex'; frontImg.style.display='none'; return; }
     placeholder.style.display='none';
     // si la imagen grande no existe, se pasa a la de respaldo (y se queda para siempre)
-    frontImg.onerror = ()=>{ if(c.alt && c.front !== c.alt){ c.front = c.alt; if(cards[current] === c || cards[pendingIndex] === c) setFront(cards.indexOf(c)); } };
+    frontImg.onerror = ()=>{
+      if(c.alt && c.front !== c.alt){ c.front = c.alt; if(cards[current] === c || cards[pendingIndex] === c) setFront(cards.indexOf(c)); }
+      // sin otra imagen: el aviso con el nombre, en vez del icono de imagen rota
+      else if(frontImg.src === c.front){ frontImg.style.display = 'none'; placeholderText.textContent = 'Sin imagen: ' + (c.name || 'carta'); placeholder.style.display = 'flex'; }
+    };
     frontImg.onload = ()=>{ if(esRelleno(frontImg)) frontImg.onerror(); };
     frontImg.src = c.front; frontImg.style.display='block';
     // las capas del relieve usan la misma imagen (ya descargada)
@@ -322,7 +406,7 @@
 
   function frame(now){
     const t = (now - t0)/1000;
-    amp = Math.min(1, amp + 0.02); // arranca desde reposo de forma suave
+    amp = Math.min(AMP_MAX, amp + 0.02); // arranca desde reposo de forma suave
 
     let flipAngle = 0;
     let damp = 1;
@@ -347,7 +431,7 @@
       if(p>=1){
         current = pendingIndex;
         setBack(current);
-        renderThumbs();
+        marcarActiva();
         phase = 'show'; phaseStart = now;
         flipAngle = 0;
       }
@@ -399,7 +483,7 @@
     rafId = null;
     if(phase==='flip'){ current = pendingIndex; phase='show'; }
     setFaces(current, current);
-    renderThumbs();
+    marcarActiva();
     card.style.transition = 'transform .6s ease';
     card.style.transform = 'translateY(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg)';
     setLight(0,0);
@@ -473,12 +557,25 @@
     if(currency === 'EUR') t += ', pasado a euros (1 $ = ' + EUR_RATE.toLocaleString('de-DE',{maximumFractionDigits:4}) + ' €' + (rateDate ? ', cambio del ' + fmtDay(rateDate) : '') + ')';
     return t + '.';
   }
+  // resumen corto que cabe en las dos líneas del estado; el texto completo va en el title (al pasar el ratón)
+  function statusCorto(n){
+    const withCm = cards.filter(c=>c.precios && c.precios.cardmarket).length;
+    let t = 'Top ' + n + ' · ';
+    if(withCm) t += 'media de TCGplayer' + (priceDate ? ' (' + fmtDay(priceDate) + ')' : '') + ' y Cardmarket' + (withCm < n ? ' (' + withCm + ' de ' + n + ')' : '');
+    else t += 'TCGplayer' + (priceDate ? ' del ' + fmtDay(priceDate) : '');
+    if(currency === 'EUR') t += ' · 1 $ = ' + EUR_RATE.toLocaleString('de-DE',{maximumFractionDigits:4}) + ' €';
+    return t;
+  }
+  function ponerEstado(corto, completo, error){
+    setStatus.textContent = corto;
+    setStatus.title = completo || corto;
+    setStatus.classList.toggle('error', !!error);
+  }
   async function selectSet(code){
     const token = ++setToken;
     if(!code) return -1;
     const meta = gameSets(game).find(x=>x.code===code);
-    setStatus.classList.remove('error');
-    setStatus.textContent = 'Cargando ' + (meta ? meta.label.split(':')[0] : code) + '…';
+    ponerEstado('Cargando ' + (meta ? meta.label.split(':')[0] : code) + '…');
     showSkeleton(limit);
     try{
       const r = await fetchSet(code);
@@ -492,15 +589,16 @@
       const deck = list.map(c=>({front:c.front, alt:c.alt, thumb:c.thumb, back: backFor(c), name:c.name, id:c.id, precios:Object.assign({}, c.precios), price: avgPrice(c.precios)}));
       deck.sort((a, b)=>b.price - a.price);
       showDeck(deck, code);
-      setStatus.textContent = list.length ? statusText(list.length) + (limit > list.length ? ' Esta expansión solo tiene ' + list.length + ' cartas con precio.' : '')
-                                          : 'Esta expansión aún no tiene cartas con precio en TCGplayer.';
+      if(list.length) ponerEstado(statusCorto(list.length), statusText(list.length) + (limit > list.length ? ' Esta expansión solo tiene ' + list.length + ' cartas con precio.' : ''));
+      else ponerEstado('Esta expansión aún no tiene cartas con precio en TCGplayer.');
       return list.length;
     }catch(err){
       if(token !== setToken) return -1;
       setSelect.value = activeSet;
       renderThumbs();
-      setStatus.textContent = 'No se pudieron cargar las cartas de ' + (meta ? meta.label.split(':')[0] : code) + ' (' + (err && err.message || err) + '). Elige la expansión otra vez para reintentarlo.';
-      setStatus.classList.add('error');
+      ponerEstado('No se pudieron cargar las cartas. Elige la expansión otra vez para reintentarlo.',
+        'No se pudieron cargar las cartas de ' + (meta ? meta.label.split(':')[0] : code) + ' (' + (err && err.message || err) + '). Elige la expansión otra vez para reintentarlo.', true);
+      if(OBS) reintentarObs();
       return -1;
     }
   }
@@ -511,13 +609,14 @@
     game = g;
     setSelect.innerHTML = '';
     if(!SETS_BY_GAME[g]){
-      setStatus.classList.remove('error');
-      setStatus.textContent = 'Consultando las expansiones de ' + GAME_NAMES[g] + '…';
+      ponerEstado('Consultando las expansiones de ' + GAME_NAMES[g] + '…');
+      if(!cards.length) showSkeleton(limit);
       try{ SETS_BY_GAME[g] = await Consulta.expansiones(g); }
       catch(err){
         if(token !== setToken) return;
-        setStatus.textContent = 'No se pudieron consultar las expansiones de ' + GAME_NAMES[g] + ' (' + (err && err.message || err) + '). Refresca la página para reintentarlo.';
-        setStatus.classList.add('error');
+        ponerEstado('No se pudieron consultar las expansiones de ' + GAME_NAMES[g] + '. Refresca la página para reintentarlo.',
+          'No se pudieron consultar las expansiones de ' + GAME_NAMES[g] + ' (' + (err && err.message || err) + '). Refresca la página para reintentarlo.', true);
+        if(OBS) reintentarObs();
         return;
       }
       if(token !== setToken) return;
@@ -531,7 +630,7 @@
       o.value = x.code; o.textContent = x.label;
       parent.appendChild(o);
     });
-    setStatus.textContent = ''; setStatus.classList.remove('error');
+    ponerEstado('');
     if(!autoOpen) return;
     // las expansiones recién salidas pueden no tener precios aún: se abre la más reciente que sí los tenga
     for(const x of gameSets(g).slice(0, 8)){
@@ -550,13 +649,12 @@
     curSeg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x===b ? 'true' : 'false'));
     renderThumbs();
     if(phase!=='flip') setPriceTag(current);
-    if(activeSet && !setStatus.classList.contains('error')) setStatus.textContent = statusText(cards.length);
+    if(activeSet && cards.length && !setStatus.classList.contains('error')) ponerEstado(statusCorto(cards.length), statusText(cards.length));
   });
 
   // ---- Número de cartas ----
   const limitSelect = document.getElementById('limitSelect');
   const limitCustom = document.getElementById('limitCustom');
-  const limitHint = document.getElementById('limitHint');
   function setLimit(n){
     n = Math.max(1, Math.min(MAX_CARDS, Math.round(Number(n) || 10)));
     if(n === limit) return;
@@ -565,7 +663,7 @@
   }
   limitSelect.addEventListener('change', ()=>{
     const custom = limitSelect.value === 'custom';
-    limitCustom.hidden = !custom; limitHint.hidden = !custom;
+    limitCustom.hidden = !custom;
     if(custom){ limitCustom.value = limit; limitCustom.focus(); limitCustom.select(); }
     else setLimit(limitSelect.value);
   });
@@ -602,6 +700,25 @@
   stage.addEventListener('touchmove', e=>{const t=e.touches[0];move(t.clientX,t.clientY);},{passive:true});
   stage.addEventListener('touchend', up);
 
+  // ---- Pestañas (en las maquetas con un panel cada vez); con flechas se pasa de una a otra ----
+  const app = document.getElementById('app');
+  const tabs = [...document.querySelectorAll('.pestanas [role=tab]')];
+  function abrirPestana(nombre, foco){
+    app.dataset.tab = nombre;
+    tabs.forEach(t=>{ const si = t.dataset.tab === nombre; t.setAttribute('aria-selected', si); t.tabIndex = si ? 0 : -1; if(si && foco) t.focus(); });
+  }
+  tabs.forEach((t, k)=>{
+    t.addEventListener('click', ()=>abrirPestana(t.dataset.tab));
+    t.addEventListener('keydown', e=>{
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if(d){ e.preventDefault(); abrirPestana(tabs[(k + d + tabs.length) % tabs.length].dataset.tab, true); }
+    });
+  });
+
+  // OBS sin red (o GitHub caído): se vuelve a intentar al minuto, en vez de quedarse con el error hasta la recarga de 6 horas
+  let reintento = null;
+  function reintentarObs(){ if(!reintento) reintento = setTimeout(()=>location.reload(), 60 * 1000); }
+
   updateButtons();
   renderThumbs();
   setFaces(0,0);
@@ -612,7 +729,8 @@
     const g = GAME_NAMES[PARAMS.get('juego')] ? PARAMS.get('juego') : 'op';
     if(PARAMS.get('moneda') === 'USD') currency = 'USD';
     const n = Number(PARAMS.get('n')); if(n >= 1) limit = Math.min(MAX_CARDS, Math.round(n));
-    if(PARAMS.has('brillo')) setHolo(PARAMS.get('brillo'));
+    // un brillo que no existe (enlace mal copiado) dejaba la carta sin ningún brillo: se queda el de siempre
+    if(PARAMS.has('brillo') && document.querySelector('#holoPicker [data-holo="' + CSS.escape(PARAMS.get('brillo')) + '"]')) setHolo(PARAMS.get('brillo'));
     if(PARAMS.has('relieve')){ const r = PARAMS.get('relieve'); setRelief(r in RELIEF_NAMES ? RELIEF_NAMES[r] : r); }
     if(PARAMS.has('int')) setIntensity(Math.max(0, Math.min(300, Number(PARAMS.get('int')) || 0)));
     gameSelect.value = g;
