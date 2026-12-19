@@ -76,7 +76,7 @@ El botón «Copiar enlace» (panel «Enlace para OBS») crea y copia un enlace a
 `https://xiangdizhang.github.io/carrusel-cartas-3d/?obs=1&juego=pkm&exp=24722&n=5&brillo=oro&int=35&moneda=USD`
 
 - `obs=1`: solo la carta y su precio, con fondo transparente.
-- `juego` (`op` o `pkm`), `exp` (código de la expansión), `n` (1 a 50 cartas), `brillo`, `foil` (`propio` = foil propio de la carta; sin él, el brillo en toda la carta, como en los enlaces antiguos), `relieve` (0 a 100; 0 = sin relieve), `int` (0 a 300) y `moneda` (`EUR` o `USD`).
+- `juego` (`op` o `pkm`), `exp` (código de la expansión), `n` (1 a 50 cartas), `brillo`, `relieve` (0 a 100; 0 = sin relieve), `int` (0 a 300) y `moneda` (`EUR` o `USD`).
 
 ## Nitidez de las imágenes
 
@@ -92,22 +92,14 @@ baja resolución (antes había uno «de enfoque» que la emborronaba).
 Se probó y se quitó un brillo automático según la rareza («Como la real»): elegía uno de los brillos genéricos, no el foil de
 cada carta, que nadie publica.
 
-## Foil propio de la carta (por defecto)
+## Luz sobre el foil
 
-Nadie publica dónde lleva el foil cada carta (solo hay máscaras hechas a mano para unas pocas cartas Pokémon en pokemon-cards-css),
-así que la web lo saca de la propia imagen: en las cartas de verdad la lámina se ve donde hay poca tinta. El filtro `fFoilPropio`
-convierte la carta en una máscara (luminosidad con contraste: claro = foil) con un grano fino de lámina, y el brillo elegido solo
-se pinta ahí, en dos capas:
-- **brillo** (`color-dodge`): los colores del brillo encienden los medios tonos del foil;
-- **tinte** (`multiply`, máscara invertida `fFoilInverso`): tiñe en pastel los blancos, que el dodge no puede colorear.
+El brillo elegido no cubre la carta por igual: es fuerte donde da la luz y se apaga poco a poco hacia fuera (máscara radial
+en `#holo` centrada en `--gx`/`--gy`, el mismo punto del reflejo, que recorre la carta al inclinarla). Así se ve como una
+lámina que recoge la luz al girarla. Como solo brilla en esa zona, ahí va más fuerte que el brillo plano de antes (×2,2).
 
-- **purpurina** (`.foil-destellos`, `screen`): puntos de luz en mosaicos de tamaños distintos que se desplazan con la inclinación
-  y solo se encienden cerca del reflejo; sobre el negro puro no se ven (el dodge no aclara el negro), como la tinta de una carta real.
-  Idea tomada de la «Holo Card» de reactbits.dev (sin copiar su código, que es React).
-
-Cada carta queda con un foil distinto (en una carta manga, las viñetas blancas; en una de arte oscuro, solo sus luces).
-«Toda la carta» vuelve al brillo de antes, igual en toda la superficie. Las imágenes de TCGplayer no permiten leer sus píxeles
-desde otra web (sin CORS), por eso la máscara se hace con un filtro SVG y no con un canvas.
+Se probaron y se quitaron (19-dic-2026): un foil «propio de la carta» sacado de su imagen (zonas claras) y una purpurina de
+puntos encima; teñían casi toda la carta y los puntos no gustaron.
 
 ## Dorso
 

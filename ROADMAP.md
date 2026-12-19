@@ -33,13 +33,14 @@ Revisión del 19-dic-2026. Se marca `[x]` lo hecho, con su fecha, en el mismo co
 5. [x] (19-dic) **Imágenes más nítidas:** fuera el filtro SVG «de enfoque» del anverso, que con la carta en 3D se pintaba a baja resolución.
    No hay fuentes con más resolución real (One Piece 600 × 838, Pokémon ~735 × 1024; ver README).
    Se probó un brillo automático según la rareza («Como la real») y se quitó: no es el foil propio de cada carta.
-6. [x] (19-dic) **Foil propio de la carta** (por defecto): el foil sale de la imagen de cada carta (zonas claras, con grano de lámina),
-   con el brillo elegido; «Toda la carta» deja el de antes. Ver README.
+6. [x] (19-dic) **Luz sobre el foil:** el brillo se concentra donde da la luz y la sigue al inclinar la carta (ver README).
+   Se probó un foil «propio de la carta» sacado de su imagen y una purpurina de puntos, y se quitaron.
 7. [x] (19-dic) **El dorso no se veía** en algunos equipos al girar: la cara de espaldas ahora se oculta a mano.
    Y el dorso de cada vuelta es el de la carta que llega (los líderes llegan con su dorso rojo).
 8. [x] (19-dic) **Ideas de reactbits.dev** (revisadas también styles.refero.design, scrolltide.co, landingfolio.com,
-   navbar.gallery y cta.gallery: no aportan a esta web): purpurina que destella sobre el foil propio y precio con las cifras rodando.
+   navbar.gallery y cta.gallery: no aportan a esta web): precio con las cifras rodando (la purpurina de puntos se probó y se quitó).
    Pendiente de probar: capas a distinta profundidad dentro de la carta («Tilted Card»).
+9. [x] (19-dic) **Top 15 por defecto** (antes 10).
 2. [x] (19-dic) **Rediseño: todo cabe sin desplazar la página.** Escritorio en tres columnas (efectos y OBS | carta | cartas);
    tablet, portátil bajo y móvil en horizontal con la carta y un panel con pestañas; móvil en vertical con la carta arriba y las pestañas
    abajo (la de Cartas, con juego y expansión, la primera). La carta crece en proporción al hueco. Ver «Maqueta» en el README.
