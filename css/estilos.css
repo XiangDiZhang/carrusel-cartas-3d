@@ -7,8 +7,9 @@
 }
 *{box-sizing:inherit;}
 html{scroll-padding-top:env(safe-area-inset-top,0px);}
-html,body{height:100%;}
-body{margin:0;background:radial-gradient(circle at 50% 0%,#171b26 0%,var(--bg) 60%);color:var(--ink);
+/* solo html a pantalla completa: el body crece con el contenido y el fondo no se corta ni se repite al desplazar en móvil */
+html{height:100%;}
+body{margin:0;background:radial-gradient(circle at 50% 0%,#171b26 0%,var(--bg) 60%) no-repeat var(--bg);color:var(--ink);
   font-family:'Sora',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100%;overflow-x:hidden;}
 header{width:100%;max-width:520px;padding:20px 20px 6px;text-align:center;}
 h1{font-size:1.1rem;font-weight:700;margin:0 0 4px;}
@@ -308,7 +309,8 @@ button:active,label.btn:active{transform:translateY(1px) scale(0.98);}
   .stage{width:min(68vw, 300px, calc(60vh * 63 / 88));}
   .price-tag{right:-3%;font-size:13px;}
   .holo-picker button{padding:7px 11px;}
-  .sidebar{height:auto;min-height:0;}
+  /* ancho completo: si no, la regla de 1100px de arriba lo deja en 280px */
+  .sidebar{height:auto;min-height:0;flex-basis:auto;width:100%;}
   .side-title{text-align:center;}
   .sidebar .sel-bar{justify-content:center;}
   .set-picker{max-width:452px;margin-inline:auto;width:100%;}

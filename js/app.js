@@ -196,6 +196,9 @@
     }
     else priceTag.hidden = true;
   }
+  // pokemontcg.io, si aún no tiene la imagen de una carta, contesta 404 pero con una imagen de relleno (un reverso de
+  // 640 × 892) que el navegador pinta sin avisar del error; las suyas de verdad miden 733 × 1024
+  const esRelleno = img => img.src.startsWith('https://images.pokemontcg.io/') && img.naturalWidth === 640 && img.naturalHeight === 892;
   function setFront(i){
     setPriceTag(i);
     const c = cards[i];
@@ -203,6 +206,7 @@
     placeholder.style.display='none';
     // si la imagen grande no existe, se pasa a la de respaldo (y se queda para siempre)
     frontImg.onerror = ()=>{ if(c.alt && c.front !== c.alt){ c.front = c.alt; if(cards[current] === c || cards[pendingIndex] === c) setFront(cards.indexOf(c)); } };
+    frontImg.onload = ()=>{ if(esRelleno(frontImg)) frontImg.onerror(); };
     frontImg.src = c.front; frontImg.style.display='block';
     // las capas del relieve usan la misma imagen (ya descargada)
     reliefShade.src = reliefShine.src = c.front;
@@ -211,6 +215,7 @@
     if(next && next !== c){
       const pre = new Image();
       pre.onerror = ()=>{ if(next.alt && next.front !== next.alt) next.front = next.alt; };
+      pre.onload = ()=>{ if(esRelleno(pre)) pre.onerror(); };
       pre.src = next.front;
     }
   }

@@ -1,1 +1,4 @@
 datos/
+# capturas de comprobación y temporales (nunca en C:)
+pruebas/resultados/
+.cache/

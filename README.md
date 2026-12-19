@@ -11,6 +11,8 @@ En línea: https://xiangdizhang.github.io/carrusel-cartas-3d/
 - `js/app.js`: el carrusel (animación, miniaturas, selector, enlace para OBS).
 - `assets/reversos/`: reversos por defecto (One Piece normal y líder, Pokémon).
 - `herramientas/actualizar-datos.ps1`: descarga de TCGCSV los datos de TCGplayer.
+- `herramientas/local.mjs`: la web en local (http://localhost:8092) para probar antes de subir.
+- `CLAUDE.md`: normas para trabajar en el repo. `ROADMAP.md`: qué falta y en qué orden.
 - `.github/workflows/datos.yml`: tarea diaria que ejecuta lo anterior y lo publica en la rama `datos`.
 
 ## De dónde salen precios e imágenes
@@ -19,7 +21,7 @@ En línea: https://xiangdizhang.github.io/carrusel-cartas-3d/
 |---|---|---|
 | TCGplayer (precio de mercado) | sí | sí |
 | Cardmarket (tendencia) | no hay fuente gratuita | sí, vía TCGdex |
-| Imagen | TCGplayer, la de cada versión (600 × 838) | pokemontcg.io (733 × 1024) si se comprueba que es la misma carta; si no, TCGplayer |
+| Imagen | TCGplayer, la de cada versión (600 × 838) | pokemontcg.io (733 × 1024) si se comprueba que es la misma carta y ya tiene la imagen (si no, da una de relleno de 640 × 892 que se descarta); si no, TCGplayer |
 
 - **TCGplayer** llega a través de TCGCSV, que lo copia una vez al día (hacia las 20:00 UTC). El navegador no puede consultar TCGCSV (no envía CORS), así que la tarea de GitHub lo descarga cada día y deja un fichero pequeño por expansión (las 50 cartas más caras) en la rama `datos`. Cada versión de una carta (alternativa, manga, SP…) es un producto distinto con su imagen y su precio.
 - **Cardmarket** se consulta en vivo a TCGdex, solo para las cartas que se muestran. Solo se usa si TCGdex indica el mismo producto de TCGplayer (así no se mezclan versiones).
@@ -32,7 +34,8 @@ Se consultan la lista de expansiones del juego, el fichero de la expansión eleg
 
 ## Probarlo en local
 
-Genera los datos con `herramientas\actualizar-datos.ps1 -salida datos` (con `-soloGrupos 24820,23651` o `-maxExpansiones 5` para ir rápido) y sirve la carpeta por HTTP en `localhost`: en local la página lee `datos/` en vez de la rama `datos`.
+`node herramientas/local.mjs` y abre http://localhost:8092. En local la página lee `datos/`; si no existe, el servidor sirve los de la rama `datos`.
+Para probar cambios del generador, crea `datos/` con `herramientas\actualizar-datos.ps1 -salida datos` (con `-soloGrupos 24820,23651` o `-maxExpansiones 5` para ir rápido).
 
 ## Enlace para OBS
 
