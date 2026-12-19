@@ -105,8 +105,9 @@
     <div class="fx-group fx-brillo">
       <span class="fx-label" id="holoLabel">Brillo</span>
       <div class="holo-picker" id="holoPicker" role="group" aria-labelledby="holoLabel">
+        <button data-holo="auto" aria-pressed="false" class="holo-auto"><span class="sw" aria-hidden="true"></span><span class="auto-txt">Como la real<small id="holoAuto"></small></span></button>
         <button data-holo="original" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Original</button>
-        <button data-holo="arcoiris" aria-pressed="true"><span class="sw" aria-hidden="true"></span>Arcoíris</button>
+        <button data-holo="arcoiris" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Arcoíris</button>
         <button data-holo="purpurina" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Purpurina</button>
         <button data-holo="oro" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Oro</button>
         <button data-holo="plata" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Plata</button>
@@ -154,10 +155,6 @@
      Brillo: luz especular, solo los destellos de las aristas. -->
 <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
   <defs>
-    <!-- enfoque suave: las imágenes de las fuentes no pasan de 600-730 px de ancho y al agrandarlas se ven blandas -->
-    <filter id="fEnfoque" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
-      <feConvolveMatrix order="3" preserveAlpha="true" kernelMatrix="0 -0.3 0  -0.3 2.2 -0.3  0 -0.3 0"/>
-    </filter>
     <filter id="fRelieveSombra" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
       <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="altura"/>
       <feGaussianBlur in="altura" stdDeviation="0.9" result="alturaSuave"/>

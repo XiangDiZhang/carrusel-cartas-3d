@@ -28,6 +28,11 @@ Revisión del 19-dic-2026. Se marca `[x]` lo hecho, con su fecha, en el mismo co
    para las versiones alternativas; comprobado que existen) y TCGplayer como respaldo si falla.
    Lo difícil: saber qué `_pN` es cada versión de TCGplayer («Manga», «Super Alternate Art», «SP»…) **sin mezclar versiones**.
    Hay que sacar ese emparejamiento de una fuente que lo diga (lista de Limitless por carta) o, si no es seguro, dejar TCGplayer.
+   **19-dic: comprobado que ya no sirve.** Limitless y la web oficial también llevan «SAMPLE» desde OP16 (y todas miden 600 × 838).
+   No hay fuente limpia: se queda TCGplayer. Volver a mirarlo cuando Bandai cambie las imágenes de las expansiones viejas.
+5. [x] (19-dic) **Imágenes más nítidas:** fuera el filtro SVG «de enfoque» del anverso, que con la carta en 3D se pintaba a baja resolución.
+6. [x] (19-dic) **Brillo «Como la real»** (por defecto): cada carta con el acabado de su rareza y versión (ver README).
+   La rareza (`r`) la guarda el generador desde hoy. Idea: máscara para que el holo clásico solo brille en la ilustración.
 2. [x] (19-dic) **Rediseño: todo cabe sin desplazar la página.** Escritorio en tres columnas (efectos y OBS | carta | cartas);
    tablet, portátil bajo y móvil en horizontal con la carta y un panel con pestañas; móvil en vertical con la carta arriba y las pestañas
    abajo (la de Cartas, con juego y expansión, la primera). La carta crece en proporción al hueco. Ver «Maqueta» en el README.

@@ -282,6 +282,7 @@
   const esRelleno = img => img.src.startsWith('https://images.pokemontcg.io/') && img.naturalWidth === 640 && img.naturalHeight === 892;
   function setFront(i){
     setPriceTag(i);
+    aplicarHolo(i);
     const c = cards[i];
     if(!c){ placeholderText.textContent = activeSet ? 'Sin cartas' : 'Cargando cartas…'; placeholder.style.display='flex'; frontImg.style.display='none'; return; }
     placeholder.style.display='none';
@@ -368,11 +369,46 @@
     const b = e.target.closest('button'); if(!b) return;
     setHolo(b.dataset.holo);
   });
+  // «Como la real»: cada carta con el acabado que tiene en papel, según su rareza (r, de TCGplayer) y la versión
+  // que dice su nombre. Primero la versión (una alternativa de una R brilla como las alternativas, no como una R).
+  //  One Piece: C/UC sin foil; R foil suave; L, SR y SEC foil arcoíris; alternativas/paralelas holo prismático;
+  //   manga con textura grabada; SP y Treasure Rare en oro; Super Alternate Art con destellos (galaxia).
+  //  Pokémon: común/infrecuente/rara sin holo; holo rara con el holo clásico; ex (Double Rare) arcoíris;
+  //   Ultra Rare (arte completo) textura grabada plateada; ilustración rara purpurina; ilustración especial prisma;
+  //   Hyper/Secret dorada oro; Shiny galaxia.
+  const BRILLO_VERSION = [
+    [/super (leader )?alternate art/i, 'galaxia'], [/manga/i, 'grabado'], [/treasure|\bTR\b|gold/i, 'oro'],
+    [/\bSP\b/, 'oro'], [/alternate art|parallel|full art/i, 'prisma'], [/box topper|pandaman/i, 'arcoiris']
+  ];
+  const BRILLO_RAREZA = [
+    [/^(C|UC|Common|Uncommon|Rare|Promo)$/i, 'ninguno'], [/^R$/, 'original'], [/^(L|SR|SEC|PR|P)$/, 'arcoiris'],
+    [/^TR$|hyper|gold|secret/i, 'oro'], [/special illustration/i, 'prisma'], [/illustration/i, 'purpurina'],
+    [/^(holo rare|rare holo)$/i, 'original'], [/shiny|amazing|radiant/i, 'galaxia'], [/ultra/i, 'grabado'], [/double|ace spec|holo/i, 'arcoiris']
+  ];
+  const NOMBRE_BRILLO = {original: 'Original', arcoiris: 'Arcoíris', purpurina: 'Purpurina', oro: 'Oro', plata: 'Plata',
+    prisma: 'Prisma', grabado: 'Grabado', galaxia: 'Galaxia', aurora: 'Aurora', ninguno: 'sin brillo'};
+  function brilloReal(c){
+    const version = ((c.name || '').match(/\(([^()]*)\)\s*$/) || [])[1] || '';
+    for(const [re, b] of BRILLO_VERSION) if(re.test(version)) return b;
+    for(const [re, b] of BRILLO_RAREZA) if(re.test(c.rareza || '')) return b;
+    // sin rareza (datos de antes de guardarla): las 50 más caras casi siempre llevan foil
+    return 'arcoiris';
+  }
+  let holoElegido = 'auto';
+  // aplica a la carta el brillo elegido; en «Como la real», el de la carta que se ve (o la que va a aparecer)
+  function aplicarHolo(i){
+    const c = cards[i];
+    const efectivo = holoElegido === 'auto' ? (c ? brilloReal(c) : 'arcoiris') : holoElegido;
+    card.dataset.holo = efectivo;
+    holoAutoTxt.textContent = holoElegido === 'auto' && c ? ' · ' + NOMBRE_BRILLO[efectivo] : '';
+  }
+  const holoAutoTxt = document.getElementById('holoAuto');
   function setHolo(name){
-    card.dataset.holo = name;
+    holoElegido = name;
     document.querySelectorAll('#holoPicker button').forEach(x=>x.setAttribute('aria-pressed', x.dataset.holo===name?'true':'false'));
     // sin brillo no hay intensidad que tocar
     intRange.disabled = name === 'ninguno';
+    aplicarHolo(phase === 'show' ? current : pendingIndex);
   }
 
   const intRange = document.getElementById('intRange');
@@ -385,7 +421,8 @@
   }
 
   // valores de inicio del efecto foil
-  const FX_DEFAULT = {holo: 'arcoiris', int: 35, rel: 0};
+  const FX_DEFAULT = {holo: 'auto', int: 35, rel: 0};
+  setHolo(FX_DEFAULT.holo);
   document.getElementById('fxReset').addEventListener('click', ()=>{
     setHolo(FX_DEFAULT.holo); setIntensity(FX_DEFAULT.int); setRelief(FX_DEFAULT.rel);
   });
@@ -498,7 +535,7 @@
   const obsLink = document.getElementById('obsLink');
   const isDefaultBack = b => !b || b === BACK_NORMAL || b === BACK_LEADER || Object.values(GAME_BACKS).includes(b);
   function obsUrl(){
-    const p = new URLSearchParams({obs: '1', juego: game, exp: activeSet, n: String(limit), brillo: card.dataset.holo, relieve: relRange.value, int: intRange.value, moneda: currency});
+    const p = new URLSearchParams({obs: '1', juego: game, exp: activeSet, n: String(limit), brillo: holoElegido, relieve: relRange.value, int: intRange.value, moneda: currency});
     return location.origin + location.pathname + '?' + p;
   }
   obsBtn.addEventListener('click', async ()=>{

@@ -172,6 +172,9 @@ foreach($juego in $JUEGOS.Keys){
       ForEach-Object {
         $c = [ordered]@{ p = $_.productId; n = $_.name; id = (Dato $_ 'Number'); v = [math]::Round($max[$_.productId], 2) }
         if((Dato $_ 'CardType') -eq 'Leader'){ $c.l = 1 }
+        # r = rareza («SR», «Special Illustration Rare»…): la web elige con ella el brillo «Como la real»
+        $rareza = Dato $_ 'Rarity'
+        if($rareza){ $c.r = $rareza }
         [pscustomobject]$c
       })
     # el emparejado necesita todas las versiones de cada carta, no solo las 50 más caras
