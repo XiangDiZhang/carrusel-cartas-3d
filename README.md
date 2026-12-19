@@ -101,6 +101,10 @@ se pinta ahí, en dos capas:
 - **brillo** (`color-dodge`): los colores del brillo encienden los medios tonos del foil;
 - **tinte** (`multiply`, máscara invertida `fFoilInverso`): tiñe en pastel los blancos, que el dodge no puede colorear.
 
+- **purpurina** (`.foil-destellos`, `screen`): puntos de luz en mosaicos de tamaños distintos que se desplazan con la inclinación
+  y solo se encienden cerca del reflejo; sobre el negro puro no se ven (el dodge no aclara el negro), como la tinta de una carta real.
+  Idea tomada de la «Holo Card» de reactbits.dev (sin copiar su código, que es React).
+
 Cada carta queda con un foil distinto (en una carta manga, las viñetas blancas; en una de arte oscuro, solo sus luces).
 «Toda la carta» vuelve al brillo de antes, igual en toda la superficie. Las imágenes de TCGplayer no permiten leer sus píxeles
 desde otra web (sin CORS), por eso la máscara se hace con un filtro SVG y no con un canvas.
@@ -108,7 +112,14 @@ desde otra web (sin CORS), por eso la máscara se hace con un filtro SVG y no co
 ## Dorso
 
 La cara que queda de espaldas se oculta a mano mientras la carta gira (`data-cara` en `.card`): con solo `backface-visibility`,
-algunas gráficas pintaban el anverso por encima del dorso.
+algunas gráficas pintaban el anverso por encima del dorso. El dorso que se ve en cada vuelta es el de la carta que llega
+(un líder llega con su dorso rojo); antes era el de la que se iba y el rojo del líder salía al irse.
+
+## Precio
+
+Al cambiar de carta, las cifras del precio ruedan hasta las nuevas como un cuentakilómetros (cada cifra es una columna 0-9;
+si el precio tiene la misma forma que el anterior, cada cifra rueda desde la suya). Con «reducir movimiento», sin animación.
+Idea tomada del «Counter» de reactbits.dev.
 
 ## Relieve
 

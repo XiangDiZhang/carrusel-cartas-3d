@@ -273,9 +273,32 @@
     const c = cards[i];
     if(c && c.price!=null){
       priceLabel.textContent = c.precios && c.precios.cardmarket ? 'Precio medio' : 'Precio de mercado';
-      priceVal.textContent = fmtPrice(c.price); priceTag.hidden = false;
+      ponerPrecio(fmtPrice(c.price)); priceTag.hidden = false;
     }
     else priceTag.hidden = true;
+  }
+  // precio con los dígitos rodando (cuentakilómetros): cada cifra es una columna 0-9 que se desplaza hasta la nueva.
+  // Si el precio tiene la misma forma que el anterior, cada cifra rueda desde la suya; si no, todas desde 0.
+  let precioAnterior = '';
+  function ponerPrecio(texto){
+    if(texto === precioAnterior) return;
+    const forma = t => t.replace(/\d/g, '0');
+    const desde = forma(texto) === forma(precioAnterior) ? precioAnterior : texto.replace(/\d/g, '0');
+    precioAnterior = texto;
+    priceVal.setAttribute('aria-label', texto);
+    priceVal.innerHTML = '';
+    const columnas = [];
+    [...texto].forEach((ch, k)=>{
+      if(!/\d/.test(ch)){ const s = document.createElement('span'); s.textContent = ch; s.setAttribute('aria-hidden', 'true'); priceVal.appendChild(s); return; }
+      const d = document.createElement('span'); d.className = 'od-d'; d.setAttribute('aria-hidden', 'true');
+      const col = document.createElement('span'); col.className = 'od-col'; col.innerHTML = '<span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>';
+      col.style.transform = 'translateY(' + (-Number(desde[k])) + 'em)';
+      d.appendChild(col); priceVal.appendChild(d);
+      columnas.push([col, Number(ch)]);
+    });
+    // al fotograma siguiente, cada columna rueda hasta su cifra (las de la derecha un poco después)
+    void priceVal.offsetWidth;
+    columnas.forEach(([col, n], j)=>{ col.style.transitionDelay = (j * 0.05) + 's'; col.style.transform = 'translateY(' + (-n) + 'em)'; });
   }
   // pokemontcg.io, si aún no tiene la imagen de una carta, contesta 404 pero con una imagen de relleno (un reverso de
   // 640 × 892) que el navegador pinta sin avisar del error; las suyas de verdad miden 733 × 1024
@@ -430,6 +453,8 @@
         phase = 'flip'; phaseStart = now; swapped = false;
         pendingIndex = current;
       }
+      // el dorso que se ve al girar es el de la carta que llega (un líder llega con su dorso rojo)
+      if(phase==='flip') setBack(pendingIndex);
     }
     if(phase==='flip'){
       const p = Math.min(1, (now - phaseStart)/FLIP_MS);

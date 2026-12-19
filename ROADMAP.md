@@ -36,6 +36,10 @@ Revisión del 19-dic-2026. Se marca `[x]` lo hecho, con su fecha, en el mismo co
 6. [x] (19-dic) **Foil propio de la carta** (por defecto): el foil sale de la imagen de cada carta (zonas claras, con grano de lámina),
    con el brillo elegido; «Toda la carta» deja el de antes. Ver README.
 7. [x] (19-dic) **El dorso no se veía** en algunos equipos al girar: la cara de espaldas ahora se oculta a mano.
+   Y el dorso de cada vuelta es el de la carta que llega (los líderes llegan con su dorso rojo).
+8. [x] (19-dic) **Ideas de reactbits.dev** (revisadas también styles.refero.design, scrolltide.co, landingfolio.com,
+   navbar.gallery y cta.gallery: no aportan a esta web): purpurina que destella sobre el foil propio y precio con las cifras rodando.
+   Pendiente de probar: capas a distinta profundidad dentro de la carta («Tilted Card»).
 2. [x] (19-dic) **Rediseño: todo cabe sin desplazar la página.** Escritorio en tres columnas (efectos y OBS | carta | cartas);
    tablet, portátil bajo y móvil en horizontal con la carta y un panel con pestañas; móvil en vertical con la carta arriba y las pestañas
    abajo (la de Cartas, con juego y expansión, la primera). La carta crece en proporción al hueco. Ver «Maqueta» en el README.

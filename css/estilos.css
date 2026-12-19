@@ -87,7 +87,12 @@ h1,h2,p{margin:0;}
 body.obs .price-tag{font-size:3.4vh;}
 .price-tag[hidden]{display:none;}
 .price-tag .pt-label{font-size:0.62em;font-weight:600;color:var(--ink-dim);}
-.price-tag .pt-value{font-size:1.25em;font-weight:700;color:var(--gold-soft);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.price-tag .pt-value{font-size:1.25em;font-weight:700;color:var(--gold-soft);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1;}
+/* cuentakilómetros: ventana de una cifra de alto y, dentro, la columna 0-9 que rueda */
+.pt-value .od-d{display:inline-block;height:1em;overflow:hidden;vertical-align:top;}
+.pt-value .od-col{display:block;transition:transform .9s cubic-bezier(.2,.9,.25,1.05);}
+.pt-value .od-col span{display:block;height:1em;line-height:1em;}
+@media (prefers-reduced-motion:reduce){ .pt-value .od-col{transition:none;} }
 .stage.autoplay{cursor:default;}
 .card{position:relative;width:100%;height:100%;transform-style:preserve-3d;will-change:transform;
   box-shadow:0 20px 50px -12px rgba(0,0,0,0.7);border-radius:14px;}
@@ -127,6 +132,24 @@ body.obs .price-tag{font-size:3.4vh;}
 .foil-brillo{mix-blend-mode:color-dodge;opacity:min(1, calc(0.2 + var(--int-holo) * 1.4));}
 .foil-brillo .foil-mascara{filter:url(#fFoilPropio);}
 .foil-brillo .foil-base{background:#000;mix-blend-mode:multiply;}
+/* purpurina: puntos de luz repartidos en mosaicos de tamaños distintos (sin rejilla visible) que se desplazan con la
+   inclinación y solo se encienden cerca del reflejo (.destellos-luz: negro lejos de --gx/--gy, multiply; mask-image no
+   funcionaba dentro de la carta en 3D). Van fuera de la máscara de la carta (sumados con screen): si no, solo quedaban en
+   los blancos, donde el dodge no se nota. Sobre el negro puro el dodge no hace nada: la tinta negra no brilla. */
+.foil-destellos{position:absolute;inset:0;pointer-events:none;z-index:2;mix-blend-mode:screen;isolation:isolate;
+  opacity:1;}
+.destellos-puntos,.destellos-luz{position:absolute;inset:0;}
+.destellos-luz{mix-blend-mode:multiply;background:radial-gradient(circle at var(--gx) var(--gy),#fff 0,#bdbdbd 32%,#000 72%);}
+.destellos-puntos{background-color:#000;
+  background-image:
+    radial-gradient(circle,#fff 0 2.1px,rgba(255,255,255,0.5) 3.2px,transparent 5.5px),
+    radial-gradient(circle,#fff 0 1.2px,rgba(255,255,255,0.4) 2.2px,transparent 3.6px),
+    radial-gradient(circle,#ffe7a8 0 2.4px,rgba(255,231,168,0.5) 3.6px,transparent 6.5px),
+    radial-gradient(circle,#c4ebff 0 1.4px,rgba(196,235,255,0.4) 2.4px,transparent 4px),
+    radial-gradient(circle,#ffc8f0 0 1.4px,rgba(255,200,240,0.4) 2.4px,transparent 4px);
+  background-size:43px 47px,59px 53px,83px 79px,37px 41px,67px 71px;
+  background-position:calc(var(--hx) * 0.35) calc(var(--hy) * 0.3),calc(var(--hx) * -0.5) calc(var(--hy) * 0.45),
+    calc(var(--hy) * 0.6) calc(var(--hx) * -0.4),calc(var(--hx) * 0.8) calc(var(--hy) * -0.7),calc(var(--hy) * -0.3) calc(var(--hx) * 0.55);}
 /* tinte: máscara invertida (negro = foil) screen colores sobre blanco → blanco fuera del foil, color pastel en él;
    multiply sobre la carta tiñe los blancos, que el dodge deja igual */
 .foil-tinte{mix-blend-mode:multiply;opacity:min(0.9, calc(var(--int-holo) * 1.2));}
