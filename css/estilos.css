@@ -101,6 +101,8 @@ body.obs .price-tag{font-size:3.4vh;}
 .face.back{transform:rotateY(180deg);}
 /* la cara que queda de espaldas se oculta (data-cara lo pone app.js según el giro, mientras gira) */
 .card[data-cara="anverso"] .face.back,.card[data-cara="dorso"] .face.front{visibility:hidden;}
+/* con data-cara puesto no se usa backface-visibility: en algunas gráficas ocultaba también el dorso que mira al frente */
+.card[data-cara] .face{backface-visibility:visible;-webkit-backface-visibility:visible;}
 .face img{width:100%;height:100%;object-fit:cover;display:block;}
 .back-pattern{width:100%;height:100%;display:flex;align-items:center;justify-content:center;
   background:repeating-linear-gradient(45deg,#161a24 0 10px,#1c2130 10px 20px);}

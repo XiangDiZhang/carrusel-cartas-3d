@@ -112,7 +112,9 @@ puntos encima; teñían casi toda la carta y los puntos no gustaron.
 ## Dorso
 
 La cara que queda de espaldas se oculta a mano mientras la carta gira (`data-cara` en `.card`): con solo `backface-visibility`,
-algunas gráficas pintaban el anverso por encima del dorso. El dorso que se ve en cada vuelta es el de la carta que llega
+algunas gráficas pintaban el anverso por encima del dorso, y otras ocultaban también el dorso que mira al frente, así que
+mientras gira no se usa `backface-visibility` (solo `visibility`). Los enlaces a `css/` y `js/` llevan `?v=fecha` para que
+el navegador no use una copia vieja: cámbialo al subir cambios de CSS o JS. El dorso que se ve en cada vuelta es el de la carta que llega
 (un líder llega con su dorso rojo); antes era el de la que se iba y el rojo del líder salía al irse.
 
 ## Precio
