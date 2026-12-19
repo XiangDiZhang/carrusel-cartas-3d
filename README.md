@@ -36,17 +36,31 @@ Solo la lista de miniaturas tiene desplazamiento propio, y también se arrastra 
 | | One Piece | Pokémon |
 |---|---|---|
 | TCGplayer (precio de mercado) | sí | sí |
-| Cardmarket (tendencia) | no hay fuente gratuita | sí, vía TCGdex |
+| Cardmarket (tendencia) | sí, guía de precios diaria de Cardmarket (ficheros públicos) | sí, vía TCGdex |
 | Imagen | TCGplayer, la de cada versión (600 × 838) | pokemontcg.io (733 × 1024) si se comprueba que es la misma carta y ya tiene la imagen (si no, da una de relleno de 640 × 892 que se descarta); si no, TCGplayer |
 
 - **TCGplayer** llega a través de TCGCSV, que lo copia una vez al día (hacia las 20:00 UTC). El navegador no puede consultar TCGCSV (no envía CORS), así que la tarea de GitHub lo descarga cada día y deja un fichero pequeño por expansión (las 50 cartas más caras) en la rama `datos`. Cada versión de una carta (alternativa, manga, SP…) es un producto distinto con su imagen y su precio.
-- **Cardmarket** se consulta en vivo a TCGdex, solo para las cartas que se muestran. Solo se usa si TCGdex indica el mismo producto de TCGplayer (así no se mezclan versiones).
+- **Cardmarket en Pokémon** se consulta en vivo a TCGdex, solo para las cartas que se muestran. Solo se usa si TCGdex indica el mismo producto de TCGplayer (así no se mezclan versiones).
+- **Cardmarket en One Piece** sale de los ficheros que Cardmarket publica cada día en abierto, sin clave
+  (`downloads.s3.cardmarket.com/productCatalog/`: `priceGuide/price_guide_18.json`, `productList/products_singles_18.json`
+  y `productList/products_nonsingles_18.json`; 18 = One Piece). La tarea diaria los descarga y pone a cada carta su tendencia (`m`, en €).
+  El catálogo no dice qué versión es cada producto (normal, Alternate Art, Manga, SP…), así que `actualizar-datos.ps1` las empareja:
+  - fuera la edición «Asia Region Legal» (en Cardmarket es otra expansión, de otro mercado);
+  - la expansión de Cardmarket del grupo es la que más se repite entre los códigos de sus cartas;
+  - si un código tiene tantas versiones con precio en las dos webs, se emparejan por orden de precio;
+  - si no, la de precio más parecido (a menos de ×2,5 y claramente la más cercana);
+  - y si al final los dos precios se llevan más de ×4, no se usa.
+
+  Comprobado el 19-dic-2026: OP17 168 de 168 versiones, OP01 149 de 154, OP18 (recién salida) 139 de 159.
+- **Tampermonkey (userscripts) no hace falta.** Un script así solo funciona en el navegador de quien lo tiene instalado
+  (OBS no ejecuta extensiones), y leer la web de Cardmarket con scripts va contra sus condiciones de uso (además, su web
+  rechaza las peticiones automáticas). Los ficheros públicos dan lo mismo sin esos problemas.
 - El **precio que se muestra** es la media de las fuentes que tengan la carta (Cardmarket pasado de € a $ con el cambio del día). El detalle de cada fuente sale al pasar el ratón por la miniatura.
 - Descartadas: optcgapi (copia los precios de TCGplayer con retraso y sin imágenes de las expansiones nuevas), pokemontcg.io (precios atrasados y falla mucho), la web oficial de One Piece y Limitless (no tienen precios; la oficial no deja usar sus imágenes desde otras webs).
 
 ## Al cargar la página
 
-Se consultan la lista de expansiones del juego, el fichero de la expansión elegida, Cardmarket de las cartas mostradas y el cambio del día (con `cache: 'no-store'`). Las miniaturas son imágenes pequeñas; la grande solo se descarga para la carta que se ve y la siguiente.
+Se consultan la lista de expansiones del juego, el fichero de la expansión elegida (en One Piece ya lleva Cardmarket), Cardmarket de las cartas mostradas en Pokémon y el cambio del día (con `cache: 'no-store'`). Las miniaturas son imágenes pequeñas; la grande solo se descarga para la carta que se ve y la siguiente.
 
 ## Probarlo en local
 

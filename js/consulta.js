@@ -32,8 +32,10 @@ window.Consulta = (function(){
   }
 
   let info = null;
-  // fecha en que TCGCSV tomó los precios de TCGplayer
-  const fechaTcgplayer = () => (info || (info = pedirJson(DATOS + 'info.json').then(d=>d.fecha.slice(0, 10)).catch(()=>''))) ;
+  // fechas de los precios: cuándo los tomó TCGCSV de TCGplayer y cuándo publicó Cardmarket su guía (One Piece)
+  const fechas = () => (info || (info = pedirJson(DATOS + 'info.json')
+    .then(d=>({tcgplayer: (d.fecha || '').slice(0, 10), cardmarket: (d.cardmarket || '').slice(0, 10)}))
+    .catch(()=>({tcgplayer: '', cardmarket: ''}))));
 
   // expansiones de la más reciente a la más antigua: las 3 primeras en «Más recientes», el resto por año
   async function expansiones(game){
@@ -44,7 +46,7 @@ window.Consulta = (function(){
   // las 50 cartas más caras en TCGplayer de una expansión; cada versión (alternativa, manga, SP…) es un producto
   // distinto con su propia imagen y su propio precio
   async function cartas(game, code){
-    const [data, date] = await Promise.all([pedirJson(DATOS + game + '/' + code + '.json'), fechaTcgplayer()]);
+    const [data, f] = await Promise.all([pedirJson(DATOS + game + '/' + code + '.json'), fechas()]);
     // Pokémon: si el generador comprobó la carta en pokemontcg.io (mismo número y nombre), su imagen grande
     // (733 × 1024) en vez de la de TCGplayer (600 × 838); si no carga, se vuelve a la de TCGplayer (alt)
     const grande = c => c.s ? PTCG_IMG + c.s + '_hires.png' : null;
@@ -52,9 +54,12 @@ window.Consulta = (function(){
       front: grande(c) || IMG + c.p + '_in_1000x1000.jpg', alt: grande(c) ? IMG + c.p + '_in_1000x1000.jpg' : null,
       thumb: IMG + c.p + '_200w.jpg',
       name: c.n, id: c.id, productId: c.p, leader: !!c.l, tcgdex: c.t || null,
-      precios: {tcgplayer: c.v}   // en $; cardmarket (en €) se añade con otrosPrecios()
+      // en $; cardmarket (en €): One Piece ya lo trae el fichero (m, guía diaria de Cardmarket emparejada por versión);
+      // Pokémon lo añade otrosPrecios() en vivo desde TCGdex
+      precios: c.m ? {tcgplayer: c.v, cardmarket: c.m} : {tcgplayer: c.v},
+      cmDate: c.m ? f.cardmarket : ''
     }));
-    return {list, date};
+    return {list, date: f.tcgplayer};
   }
 
   // Cardmarket vía TCGdex, solo para las cartas que se van a mostrar. Se comprueba que TCGdex habla del mismo

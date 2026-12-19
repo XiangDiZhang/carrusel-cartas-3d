@@ -44,6 +44,14 @@ Revisión del 19-dic-2026. Se marca `[x]` lo hecho, con su fecha, en el mismo co
      6 meses comprueba cada una antes de usarla.
    - Con «reducir movimiento» en el sistema, la carta flota mucho menos (salvo en OBS).
 
+4. [x] (19-dic) **Cardmarket en One Piece** (antes solo TCGplayer): con la guía de precios diaria que Cardmarket publica en abierto,
+   emparejada por versión en el generador (ver README). Se miró Tampermonkey (userscripts) y se descartó: solo sirve en un navegador,
+   no en OBS, y leer la web de Cardmarket con scripts va contra sus condiciones.
+   - Pendiente de vigilar: el emparejado por orden de precio podría cruzar dos versiones de precio parecido (el control ×4 evita
+     los cruces grandes). Si se ve un precio raro, mirar el detalle de fuentes en la miniatura.
+   - Idea: usar la misma guía (juego 6) para Pokémon en vez de TCGdex en vivo (menos peticiones y más cartas con Cardmarket).
+   - Arreglado de paso: `actualizar-datos.ps1 -salida <ruta relativa>` escribía en otra carpeta (la del proceso).
+
 ## Fase 2 — Mejoras de uso
 
 - Recordar los ajustes (juego, expansión, moneda, número de cartas, brillo y relieve) entre visitas (`localStorage`).

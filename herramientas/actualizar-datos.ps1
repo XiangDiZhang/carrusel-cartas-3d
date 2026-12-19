@@ -13,6 +13,8 @@ param(
   [int[]]$soloGrupos = @()   # para probar: solo estos groupId de TCGCSV
 )
 $ErrorActionPreference = 'Stop'
+# ruta absoluta: [IO.File] escribe respecto a la carpeta del proceso, que no tiene por qué ser la de PowerShell
+$salida = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($salida)
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $JUEGOS = [ordered]@{ op = 68; pkm = 3 }
 $utf8 = New-Object Text.UTF8Encoding $false
@@ -76,6 +78,66 @@ function CartasTcgdex($nombreGrupo){
   return @{ cartas = $mapa; salida = $set.releaseDate }
 }
 
+# Cardmarket (One Piece): Cardmarket deja cada día en un S3 público su catálogo y su guía de precios, sin clave ni API de pago.
+# El catálogo no dice qué versión es cada producto (normal, Alternate Art, Manga, SP…): ver EmparejarCardmarket.
+$CM = 'https://downloads.s3.cardmarket.com/productCatalog'
+$cmPorCodigo = @{}
+$cmFecha = ''
+try {
+  $guia = Pedir "$CM/priceGuide/price_guide_18.json"
+  $tendencia = @{}
+  foreach($g in $guia.priceGuides){ if($g.trend -gt 0){ $tendencia[[int]$g.idProduct] = [double]$g.trend } }
+  # las expansiones «Asia Region Legal» son otra edición, de otro mercado: fuera
+  $asia = @{}
+  foreach($p in (Pedir "$CM/productList/products_nonsingles_18.json").products){ if($p.name -match 'Asia'){ $asia[[int]$p.idExpansion] = 1 } }
+  foreach($p in (Pedir "$CM/productList/products_singles_18.json").products){
+    if($asia.ContainsKey([int]$p.idExpansion) -or $p.name -notmatch '\(([A-Z0-9]+-\d{3})\)\s*$'){ continue }
+    $eur = $tendencia[[int]$p.idProduct]
+    if(-not $eur){ continue }
+    $cod = $Matches[1]
+    if(-not $cmPorCodigo.ContainsKey($cod)){ $cmPorCodigo[$cod] = New-Object Collections.ArrayList }
+    [void]$cmPorCodigo[$cod].Add([pscustomobject]@{ exp = [int]$p.idExpansion; eur = $eur })
+  }
+  $cmFecha = [string]$guia.createdAt
+} catch { Write-Host "Cardmarket no responde: One Piece irá solo con TCGplayer"; $cmPorCodigo = @{} }
+$usdEur = 0.0
+try { $usdEur = [double](Pedir 'https://api.frankfurter.dev/v1/latest?from=USD&to=EUR').rates.EUR } catch {}
+
+# Empareja cada versión de TCGplayer de una expansión con su producto de Cardmarket y le pone m = tendencia en €.
+#  1. La expansión de Cardmarket del grupo es la que más se repite entre los códigos de sus cartas («OP17-118»).
+#  2. Si un código tiene tantas versiones con precio en las dos webs, se emparejan por orden de precio
+#     (la más barata con la más barata…): las versiones de una carta suelen ir de céntimos a cientos.
+#  3. Si no, la de precio más parecido, solo si está a menos de ×2,5 y claramente más cerca que la siguiente.
+#  4. Si al final los precios se llevan más de ×4, no se usa: mejor sin Cardmarket que con otra versión.
+function Distancia($eur, $usd){ [math]::Abs([math]::Log($eur / $usdEur / $usd)) }
+function EmparejarCardmarket($todas){
+  if(-not $cmPorCodigo.Count){ return }
+  $votos = @{}
+  foreach($c in $todas){ foreach($k in @($cmPorCodigo[$c.id])){ if($k){ $votos[$k.exp] = 1 + [int]$votos[$k.exp] } } }
+  if(-not $votos.Count){ return }
+  $expGrupo = ($votos.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 1).Key
+  foreach($cod in ($todas | Group-Object id)){
+    $versiones = @($cod.Group | Sort-Object v)
+    $todos = @($cmPorCodigo[$cod.Name] | Where-Object { $_ })
+    $mismos = @($todos | Where-Object { $_.exp -eq $expGrupo } | Sort-Object eur)
+    for($k = 0; $k -lt $versiones.Count; $k++){
+      $v = $versiones[$k]; $elegido = $null
+      if($mismos.Count -eq $versiones.Count){ $elegido = $mismos[$k] }
+      elseif($usdEur -gt 0){
+        $pool = if($mismos.Count){ $mismos } else { $todos }
+        $orden = @($pool | Sort-Object { Distancia $_.eur $v.v })
+        if($orden.Count){
+          $d0 = Distancia $orden[0].eur $v.v
+          $d1 = if($orden.Count -gt 1){ Distancia $orden[1].eur $v.v } else { 99 }
+          if($d0 -lt [math]::Log(2.5) -and ($d1 - $d0) -gt [math]::Log(1.5)){ $elegido = $orden[0] }
+        }
+      }
+      if($elegido -and $usdEur -gt 0 -and (Distancia $elegido.eur $v.v) -gt [math]::Log(4)){ $elegido = $null }
+      if($elegido){ $v | Add-Member -NotePropertyName m -NotePropertyValue ([math]::Round($elegido.eur, 2)) -Force }
+    }
+  }
+}
+
 foreach($juego in $JUEGOS.Keys){
   $cat = $JUEGOS[$juego]
   $grupos = @((Pedir "https://tcgcsv.com/tcgplayer/$cat/groups").results |
@@ -98,12 +160,15 @@ foreach($juego in $JUEGOS.Keys){
       if(-not $max.ContainsKey($p.productId) -or $m -gt $max[$p.productId]){ $max[$p.productId] = $m }
     }
     # solo cartas sueltas (llevan número) con imagen y precio; sin ventas = fuera del ranking
-    $cartas = @($productos | Where-Object { (Dato $_ 'Number') -and $_.imageCount -gt 0 -and $max.ContainsKey($_.productId) } |
+    $todas = @($productos | Where-Object { (Dato $_ 'Number') -and $_.imageCount -gt 0 -and $max.ContainsKey($_.productId) -and $max[$_.productId] -gt 0 } |
       ForEach-Object {
         $c = [ordered]@{ p = $_.productId; n = $_.name; id = (Dato $_ 'Number'); v = [math]::Round($max[$_.productId], 2) }
         if((Dato $_ 'CardType') -eq 'Leader'){ $c.l = 1 }
         [pscustomobject]$c
-      } | Sort-Object v -Descending | Select-Object -First $maxCartas)
+      })
+    # el emparejado necesita todas las versiones de cada carta, no solo las 50 más caras
+    if($juego -eq 'op'){ EmparejarCardmarket $todas }
+    $cartas = @($todas | Sort-Object v -Descending | Select-Object -First $maxCartas)
     if(-not $cartas.Count){ continue }
     $salidaSet = [DateTime]$g.publishedOn
     $fiable = $juego -ne 'pkm'
@@ -165,5 +230,5 @@ foreach($juego in $JUEGOS.Keys){
   $orden = @($lista | Sort-Object fecha -Descending | ForEach-Object { [ordered]@{ code = $_.code; label = $_.label; year = $_.year } })
   Guardar (Join-Path $salida "$juego.json") @{ expansiones = $orden }
 }
-Guardar (Join-Path $salida 'info.json') @{ fecha = $fecha }
+Guardar (Join-Path $salida 'info.json') @{ fecha = $fecha; cardmarket = $cmFecha }
 Write-Host "Listo: precios de TCGCSV del $fecha"

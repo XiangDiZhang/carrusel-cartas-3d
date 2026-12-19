@@ -27,6 +27,7 @@
   const fmtDate = d => d.toLocaleDateString('es-ES') + ' ' + d.toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'});
   let queriedAt = null;         // hora de la última consulta de precios
   let priceDate = '';           // día en que la fuente tomó esos precios
+  let cmDate = '';              // día de los precios de Cardmarket (guía diaria en One Piece, TCGdex en Pokémon)
   let EUR_RATE = 0.8775;        // 1 $ = x €; se sustituye por el cambio del día al cargar
   let rateDate = '';
   const rateReady = Consulta.tipoCambio().then(r=>{ EUR_RATE = r.rate; rateDate = r.date; }).catch(()=>{});
@@ -551,8 +552,8 @@
   function statusText(n){
     const withCm = cards.filter(c=>c.precios && c.precios.cardmarket).length;
     let t = 'Top ' + n + ' de ' + GAME_NAMES[game] + ' en inglés. ';
-    if(withCm) t += 'Precio medio entre TCGplayer' + (priceDate ? ' (' + fmtDay(priceDate) + ')' : '') + ' y Cardmarket (hoy' + (withCm < n ? ', ' + withCm + ' de ' + n + ' cartas; el resto solo TCGplayer' : '') + ')';
-    else t += 'Precio de mercado en TCGplayer' + (priceDate ? ' del ' + fmtDay(priceDate) : '') + (game === 'op' ? ' (no hay otra fuente gratuita para One Piece)' : '');
+    if(withCm) t += 'Precio medio entre TCGplayer' + (priceDate ? ' (' + fmtDay(priceDate) + ')' : '') + ' y la tendencia de Cardmarket (' + (cmDate ? fmtDay(cmDate) : 'hoy') + (withCm < n ? ', ' + withCm + ' de ' + n + ' cartas; el resto solo TCGplayer' : '') + ')';
+    else t += 'Precio de mercado en TCGplayer' + (priceDate ? ' del ' + fmtDay(priceDate) : '');
     t += ', consultado el ' + (queriedAt ? fmtDate(queriedAt) : '…');
     if(currency === 'EUR') t += ', pasado a euros (1 $ = ' + EUR_RATE.toLocaleString('de-DE',{maximumFractionDigits:4}) + ' €' + (rateDate ? ', cambio del ' + fmtDay(rateDate) : '') + ')';
     return t + '.';
@@ -584,6 +585,7 @@
       await Promise.all([Consulta.otrosPrecios(list), rateReady]);
       if(token !== setToken) return -1;
       queriedAt = r.at; priceDate = r.date;
+      cmDate = (list.find(c=>c.cmDate) || {}).cmDate || '';
       // copia nueva cada vez: los reversos por defecto según sea líder o no
       const backFor = c => game === 'op' ? (c.leader ? BACK_LEADER : BACK_NORMAL) : (GAME_BACKS[game] || null);
       const deck = list.map(c=>({front:c.front, alt:c.alt, thumb:c.thumb, back: backFor(c), name:c.name, id:c.id, precios:Object.assign({}, c.precios), price: avgPrice(c.precios)}));
