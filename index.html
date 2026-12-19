@@ -22,7 +22,7 @@
 
   <section class="escenario" aria-label="Carta">
     <div class="stage" id="stage" title="En pausa, arrastra la carta para inclinarla">
-      <div class="card" id="card" data-holo="arcoiris" data-relieve="no">
+      <div class="card" id="card" data-holo="arcoiris" data-relieve="no" data-foil="propio">
         <div class="face front">
           <div class="placeholder" id="placeholder"><div class="glyph"><svg class="ico" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z"/></svg></div><span id="placeholderText">Cargando cartas…</span></div>
           <img id="frontImg" style="display:none;" alt="Anverso">
@@ -31,6 +31,17 @@
           <div class="relief-foil">
             <img class="relief relief-shine" id="reliefShine" alt="" aria-hidden="true">
             <div class="holo relief-holo"></div>
+          </div>
+          <!-- foil propio: la propia carta decide dónde brilla (zonas claras, con grano de lámina; filtro fFoilPropio) -->
+          <!--   brillo: los colores del brillo elegido iluminan (color-dodge) solo donde la máscara es blanca;
+                 tinte: los mismos colores tiñen en pastel (multiply) las zonas claras, que el dodge no puede colorear -->
+          <div class="foil-propio foil-brillo">
+            <img class="foil-mascara" id="foilMask" alt="" aria-hidden="true">
+            <div class="foil-base"><div class="holo foil-holo"></div></div>
+          </div>
+          <div class="foil-propio foil-tinte">
+            <img class="foil-mascara" id="foilMaskInv" alt="" aria-hidden="true">
+            <div class="foil-base"><div class="holo foil-holo"></div></div>
           </div>
           <!-- el brillo va dentro del anverso: al girar, el reverso se ve sin holo -->
           <div class="holo" id="holo"></div>
@@ -116,6 +127,10 @@
         <button data-holo="aurora" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Aurora</button>
         <button data-holo="ninguno" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Sin brillo</button>
       </div>
+      <div class="seg foil-seg" id="foilSeg" role="group" aria-label="Dónde brilla">
+        <button type="button" data-foil="propio" aria-pressed="true">Foil propio de la carta</button>
+        <button type="button" data-foil="toda" aria-pressed="false">Toda la carta</button>
+      </div>
       <div class="fx-slider">
         <label for="intRange">Intensidad</label>
         <input type="range" id="intRange" min="0" max="300" step="5" value="35">
@@ -154,6 +169,32 @@
      Brillo: luz especular, solo los destellos de las aristas. -->
 <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
   <defs>
+    <!-- Foil propio de cada carta: en las cartas de verdad la lámina se ve donde hay poca tinta. Máscara = luminosidad
+         de la carta (claro = foil) con contraste, por un grano de lámina (ruido fino). Blanco = brilla, negro = no. -->
+    <filter id="fFoilPropio" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0 0 0 0 1" result="luz"/>
+      <feComponentTransfer in="luz" result="mascara">
+        <feFuncR type="gamma" amplitude="1.15" exponent="1.7" offset="0"/>
+        <feFuncG type="gamma" amplitude="1.15" exponent="1.7" offset="0"/>
+        <feFuncB type="gamma" amplitude="1.15" exponent="1.7" offset="0"/>
+      </feComponentTransfer>
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="ruido"/>
+      <feColorMatrix in="ruido" type="matrix" values="1.6 0 0 0 -0.3  1.6 0 0 0 -0.3  1.6 0 0 0 -0.3  0 0 0 0 1" result="grano"/>
+      <feComposite in="mascara" in2="grano" operator="arithmetic" k1="0.9" k2="0.45" k3="0" k4="0"/>
+    </filter>
+    <!-- la misma máscara invertida (negro = brilla), para la capa de tinte -->
+    <filter id="fFoilInverso" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0.3 0.59 0.11 0 0  0 0 0 0 1" result="luz"/>
+      <feComponentTransfer in="luz" result="mascara">
+        <feFuncR type="gamma" amplitude="1.15" exponent="1.7" offset="0"/>
+        <feFuncG type="gamma" amplitude="1.15" exponent="1.7" offset="0"/>
+        <feFuncB type="gamma" amplitude="1.15" exponent="1.7" offset="0"/>
+      </feComponentTransfer>
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="ruido"/>
+      <feColorMatrix in="ruido" type="matrix" values="1.6 0 0 0 -0.3  1.6 0 0 0 -0.3  1.6 0 0 0 -0.3  0 0 0 0 1" result="grano"/>
+      <feComposite in="mascara" in2="grano" operator="arithmetic" k1="0.9" k2="0.45" k3="0" k4="0" result="foil"/>
+      <feColorMatrix in="foil" type="matrix" values="-1 0 0 0 1  0 -1 0 0 1  0 0 -1 0 1  0 0 0 0 1"/>
+    </filter>
     <filter id="fRelieveSombra" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
       <feColorMatrix in="SourceGraphic" type="luminanceToAlpha" result="altura"/>
       <feGaussianBlur in="altura" stdDeviation="0.9" result="alturaSuave"/>

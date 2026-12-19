@@ -114,6 +114,25 @@ body.obs .price-tag{font-size:3.4vh;}
 .relief-foil{position:absolute;inset:0;pointer-events:none;isolation:isolate;mix-blend-mode:screen;display:none;opacity:calc(0.35 + var(--rel) * 0.6);}
 .card[data-relieve="si"] .relief-foil{display:block;}
 .relief-foil .relief-holo{mix-blend-mode:multiply !important;opacity:1 !important;z-index:auto;}
+/* foil propio: el brillo elegido (multiply) solo donde la máscara de la carta es blanca, sumado con color-dodge.
+   Sustituye al brillo plano (#holo), que cubre toda la carta por igual. */
+.foil-propio{position:absolute;inset:0;pointer-events:none;isolation:isolate;display:none;border-radius:14px;overflow:hidden;}
+.card[data-foil="propio"] .foil-propio{display:block;}
+.card[data-foil="propio"] #holo{display:none;}
+.foil-propio .foil-mascara{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+/* los colores del brillo se pintan sobre un fondo propio (negro o blanco), sin su mezcla ni su transparencia */
+.foil-propio .foil-base{position:absolute;inset:0;isolation:isolate;}
+.foil-propio .foil-holo{mix-blend-mode:normal !important;opacity:1 !important;}
+/* brillo: máscara (blanco = foil) × colores sobre negro → solo colorea el foil; color-dodge lo enciende */
+.foil-brillo{mix-blend-mode:color-dodge;opacity:min(1, calc(0.2 + var(--int-holo) * 1.4));}
+.foil-brillo .foil-mascara{filter:url(#fFoilPropio);}
+.foil-brillo .foil-base{background:#000;mix-blend-mode:multiply;}
+/* tinte: máscara invertida (negro = foil) screen colores sobre blanco → blanco fuera del foil, color pastel en él;
+   multiply sobre la carta tiñe los blancos, que el dodge deja igual */
+.foil-tinte{mix-blend-mode:multiply;opacity:min(0.9, calc(var(--int-holo) * 1.2));}
+.foil-tinte .foil-mascara{filter:url(#fFoilInverso);}
+.foil-tinte .foil-base{background:#fff;mix-blend-mode:screen;}
+.card[data-holo="ninguno"] .foil-propio{display:none;}
 .svg-defs{position:absolute;width:0;height:0;overflow:hidden;}
 /* sin filtros sobre la imagen: un filtro SVG en una carta girada en 3D se pinta a baja resolución y la emborrona */
 .card{--hx:50%;--hy:50%;--gx:50%;--gy:50%;--hi:0.3;--hr:0;--int:0.35;--int-holo:var(--int);--rel:0;}
@@ -293,6 +312,7 @@ select:disabled{opacity:0.5;cursor:progress;}
 .seg{display:flex;gap:4px;}
 .seg button{flex:1;padding:8px 6px;font-size:0.75rem;white-space:nowrap;}
 .seg button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold-soft);}
+.foil-seg{margin-top:6px;}
 .limit-row{display:flex;gap:6px;min-width:0;}
 .limit-row select{flex:1;}
 .limit-row input{width:4.2em;flex:none;font-family:inherit;font-size:0.8rem;font-weight:600;color:var(--ink);background:var(--bg);
@@ -354,7 +374,12 @@ select:disabled{opacity:0.5;cursor:progress;}
   .controls{height:40px;}
   .controls .hint{display:none;}
   .stage{height:min(calc(93cqh - 62px), calc((100cqw - 56px) * 88 / 63));}
-  .holo-picker{grid-template-columns:repeat(3,minmax(0,1fr));}
+  /* brillos en 4 columnas (3 filas) y sin la ayuda del relieve: con el selector de foil todo cabe sin montarse */
+  .holo-picker{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}
+  .holo-picker button{min-height:30px;padding:5px 6px;gap:5px;font-size:0.7rem;}
+  .holo-picker .sw{width:14px;height:14px;}
+  .foil-seg button{padding:6px;}
+  .fx-hint{display:none;}
 }
 /* pantallas bajas (móvil en horizontal): sin subtítulo ni ayuda, todo más compacto */
 @media (max-height:500px){

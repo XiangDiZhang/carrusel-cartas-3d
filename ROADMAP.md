@@ -33,6 +33,9 @@ Revisión del 19-dic-2026. Se marca `[x]` lo hecho, con su fecha, en el mismo co
 5. [x] (19-dic) **Imágenes más nítidas:** fuera el filtro SVG «de enfoque» del anverso, que con la carta en 3D se pintaba a baja resolución.
    No hay fuentes con más resolución real (One Piece 600 × 838, Pokémon ~735 × 1024; ver README).
    Se probó un brillo automático según la rareza («Como la real») y se quitó: no es el foil propio de cada carta.
+6. [x] (19-dic) **Foil propio de la carta** (por defecto): el foil sale de la imagen de cada carta (zonas claras, con grano de lámina),
+   con el brillo elegido; «Toda la carta» deja el de antes. Ver README.
+7. [x] (19-dic) **El dorso no se veía** en algunos equipos al girar: la cara de espaldas ahora se oculta a mano.
 2. [x] (19-dic) **Rediseño: todo cabe sin desplazar la página.** Escritorio en tres columnas (efectos y OBS | carta | cartas);
    tablet, portátil bajo y móvil en horizontal con la carta y un panel con pestañas; móvil en vertical con la carta arriba y las pestañas
    abajo (la de Cartas, con juego y expansión, la primera). La carta crece en proporción al hueco. Ver «Maqueta» en el README.

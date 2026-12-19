@@ -294,7 +294,7 @@
     frontImg.onload = ()=>{ if(esRelleno(frontImg)) frontImg.onerror(); };
     frontImg.src = c.front; frontImg.style.display='block';
     // las capas del relieve usan la misma imagen (ya descargada)
-    reliefShade.src = reliefShine.src = c.front;
+    reliefShade.src = reliefShine.src = foilMask.src = foilMaskInv.src = c.front;
     // se adelanta la descarga de la siguiente para que la vuelta no se quede en blanco
     const next = cards[(i+1) % cards.length];
     if(next && next !== c){
@@ -331,6 +331,8 @@
   const RELIEF_MAX = 8;   // altura de los relieves con el deslizador al 100 %
   const reliefShade = document.getElementById('reliefShade');
   const reliefShine = document.getElementById('reliefShine');
+  const foilMask = document.getElementById('foilMask');
+  const foilMaskInv = document.getElementById('foilMaskInv');
   const reliefLights = document.querySelectorAll('.relief-light');
   const reliefDiffuse = document.querySelector('#fRelieveSombra feDiffuseLighting');
   let reliefOn = false, lastAz = null, lastEl = null;
@@ -384,10 +386,18 @@
     intVal.textContent = v + ' %';
   }
 
+  // dónde brilla: «propio» = solo donde la carta deja ver la lámina (máscara sacada de su imagen); «toda» = toda la carta
+  const foilSeg = document.getElementById('foilSeg');
+  foilSeg.addEventListener('click', e=>{ const b = e.target.closest('button'); if(b) setFoil(b.dataset.foil); });
+  function setFoil(f){
+    card.dataset.foil = f;
+    foilSeg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x.dataset.foil===f ? 'true' : 'false'));
+  }
+
   // valores de inicio del efecto foil
-  const FX_DEFAULT = {holo: 'arcoiris', int: 35, rel: 0};
+  const FX_DEFAULT = {holo: 'arcoiris', int: 35, rel: 0, foil: 'propio'};
   document.getElementById('fxReset').addEventListener('click', ()=>{
-    setHolo(FX_DEFAULT.holo); setIntensity(FX_DEFAULT.int); setRelief(FX_DEFAULT.rel);
+    setHolo(FX_DEFAULT.holo); setIntensity(FX_DEFAULT.int); setRelief(FX_DEFAULT.rel); setFoil(FX_DEFAULT.foil);
   });
 
   function updateButtons(){ const none = cards.length === 0; playBtn.disabled = none; document.getElementById('obsBtn').disabled = none; }
@@ -503,7 +513,7 @@
   const obsLink = document.getElementById('obsLink');
   const isDefaultBack = b => !b || b === BACK_NORMAL || b === BACK_LEADER || Object.values(GAME_BACKS).includes(b);
   function obsUrl(){
-    const p = new URLSearchParams({obs: '1', juego: game, exp: activeSet, n: String(limit), brillo: card.dataset.holo, relieve: relRange.value, int: intRange.value, moneda: currency});
+    const p = new URLSearchParams({obs: '1', juego: game, exp: activeSet, n: String(limit), brillo: card.dataset.holo, foil: card.dataset.foil, relieve: relRange.value, int: intRange.value, moneda: currency});
     return location.origin + location.pathname + '?' + p;
   }
   obsBtn.addEventListener('click', async ()=>{
@@ -738,6 +748,8 @@
     const n = Number(PARAMS.get('n')); if(n >= 1) limit = Math.min(MAX_CARDS, Math.round(n));
     // un brillo que no existe (enlace mal copiado) dejaba la carta sin ningún brillo: se queda el de siempre
     if(PARAMS.has('brillo') && document.querySelector('#holoPicker [data-holo="' + CSS.escape(PARAMS.get('brillo')) + '"]')) setHolo(PARAMS.get('brillo'));
+    // enlaces antiguos sin foil=: el brillo en toda la carta, como entonces
+    setFoil(PARAMS.get('foil') === 'propio' ? 'propio' : 'toda');
     if(PARAMS.has('relieve')){ const r = PARAMS.get('relieve'); setRelief(r in RELIEF_NAMES ? RELIEF_NAMES[r] : r); }
     if(PARAMS.has('int')) setIntensity(Math.max(0, Math.min(300, Number(PARAMS.get('int')) || 0)));
     gameSelect.value = g;
