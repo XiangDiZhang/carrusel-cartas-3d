@@ -82,6 +82,7 @@ function CartasTcgdex($nombreGrupo){
 # El catálogo no dice qué versión es cada producto (normal, Alternate Art, Manga, SP…): ver EmparejarCardmarket.
 $CM = 'https://downloads.s3.cardmarket.com/productCatalog'
 $cmPorCodigo = @{}
+$cmCodigosExp = @{}   # idExpansion -> códigos de carta que tiene
 $cmFecha = ''
 try {
   $guia = Pedir "$CM/priceGuide/price_guide_18.json"
@@ -97,32 +98,39 @@ try {
     $cod = $Matches[1]
     if(-not $cmPorCodigo.ContainsKey($cod)){ $cmPorCodigo[$cod] = New-Object Collections.ArrayList }
     [void]$cmPorCodigo[$cod].Add([pscustomobject]@{ exp = [int]$p.idExpansion; eur = $eur })
+    if(-not $cmCodigosExp.ContainsKey([int]$p.idExpansion)){ $cmCodigosExp[[int]$p.idExpansion] = @{} }
+    $cmCodigosExp[[int]$p.idExpansion][$cod] = 1
   }
-  $cmFecha = [string]$guia.createdAt
+  # PowerShell 7 convierte solo las fechas al leer el JSON: se guarda siempre como 2026-12-19T01:44:40
+  $cmFecha = if($guia.createdAt -is [DateTime]){ $guia.createdAt.ToString('yyyy-MM-ddTHH:mm:ss') } else { [string]$guia.createdAt }
 } catch { Write-Host "Cardmarket no responde: One Piece irá solo con TCGplayer"; $cmPorCodigo = @{} }
 $usdEur = 0.0
 try { $usdEur = [double](Pedir 'https://api.frankfurter.dev/v1/latest?from=USD&to=EUR').rates.EUR } catch {}
 
 # Empareja cada versión de TCGplayer de una expansión con su producto de Cardmarket y le pone m = tendencia en €.
-#  1. La expansión de Cardmarket del grupo es la que más se repite entre los códigos de sus cartas («OP17-118»).
+#  1. La expansión de Cardmarket del grupo es la que más se parece en códigos de carta («OP17-118»): códigos en común
+#     entre todos los de las dos (así las cartas de evento, «Release Event Cards», van con su expansión de promos de
+#     Cardmarket y no con la principal, que también tiene esos códigos).
 #  2. Si un código tiene tantas versiones con precio en las dos webs, se emparejan por orden de precio
 #     (la más barata con la más barata…): las versiones de una carta suelen ir de céntimos a cientos.
-#  3. Si no, la de precio más parecido, solo si está a menos de ×2,5 y claramente más cerca que la siguiente.
-#  4. Si al final los precios se llevan más de ×4, no se usa: mejor sin Cardmarket que con otra versión.
+#     Aquí se admite hasta ×6 de diferencia, porque la pareja la da la estructura, no el precio.
+#  3. Si no, la de precio más parecido, solo si está a menos de ×2,5 y claramente más cerca que la siguiente; y si al
+#     final se llevan más de ×4, no se usa: mejor sin Cardmarket que con otra versión.
 function Distancia($eur, $usd){ [math]::Abs([math]::Log($eur / $usdEur / $usd)) }
 function EmparejarCardmarket($todas){
   if(-not $cmPorCodigo.Count){ return }
-  $votos = @{}
-  foreach($c in $todas){ foreach($k in @($cmPorCodigo[$c.id])){ if($k){ $votos[$k.exp] = 1 + [int]$votos[$k.exp] } } }
-  if(-not $votos.Count){ return }
-  $expGrupo = ($votos.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 1).Key
+  $codigos = @($todas | ForEach-Object { $_.id } | Sort-Object -Unique)
+  $comunes = @{}
+  foreach($cod in $codigos){ foreach($e in @($cmPorCodigo[$cod] | Where-Object { $_ } | ForEach-Object { $_.exp } | Sort-Object -Unique)){ $comunes[$e] = 1 + [int]$comunes[$e] } }
+  if(-not $comunes.Count){ return }
+  $expGrupo = ($comunes.GetEnumerator() | Sort-Object { $_.Value / ($codigos.Count + $cmCodigosExp[$_.Key].Count - $_.Value) } -Descending | Select-Object -First 1).Key
   foreach($cod in ($todas | Group-Object id)){
     $versiones = @($cod.Group | Sort-Object v)
     $todos = @($cmPorCodigo[$cod.Name] | Where-Object { $_ })
     $mismos = @($todos | Where-Object { $_.exp -eq $expGrupo } | Sort-Object eur)
     for($k = 0; $k -lt $versiones.Count; $k++){
-      $v = $versiones[$k]; $elegido = $null
-      if($mismos.Count -eq $versiones.Count){ $elegido = $mismos[$k] }
+      $v = $versiones[$k]; $elegido = $null; $tope = [math]::Log(4)
+      if($mismos.Count -eq $versiones.Count){ $elegido = $mismos[$k]; $tope = [math]::Log(6) }
       elseif($usdEur -gt 0){
         $pool = if($mismos.Count){ $mismos } else { $todos }
         $orden = @($pool | Sort-Object { Distancia $_.eur $v.v })
@@ -132,7 +140,7 @@ function EmparejarCardmarket($todas){
           if($d0 -lt [math]::Log(2.5) -and ($d1 - $d0) -gt [math]::Log(1.5)){ $elegido = $orden[0] }
         }
       }
-      if($elegido -and $usdEur -gt 0 -and (Distancia $elegido.eur $v.v) -gt [math]::Log(4)){ $elegido = $null }
+      if($elegido -and $usdEur -gt 0 -and (Distancia $elegido.eur $v.v) -gt $tope){ $elegido = $null }
       if($elegido){ $v | Add-Member -NotePropertyName m -NotePropertyValue ([math]::Round($elegido.eur, 2)) -Force }
     }
   }
