@@ -45,13 +45,15 @@ Solo la lista de miniaturas tiene desplazamiento propio, y también se arrastra 
   (`downloads.s3.cardmarket.com/productCatalog/`: `priceGuide/price_guide_18.json`, `productList/products_singles_18.json`
   y `productList/products_nonsingles_18.json`; 18 = One Piece). La tarea diaria los descarga y pone a cada carta su tendencia (`m`, en €).
   El catálogo no dice qué versión es cada producto (normal, Alternate Art, Manga, SP…), así que `actualizar-datos.ps1` las empareja:
-  - fuera la edición «Asia Region Legal» (en Cardmarket es otra expansión, de otro mercado);
+  - fuera las ediciones «Asia Region Legal» y japonesa («Non-English»): en Cardmarket son otra expansión, de otro mercado, a veces
+    con los mismos códigos (Romance Dawn inglesa y japonesa empataban y OP01 salía con precios japoneses). Se quitan las expansiones
+    cuyos productos sellados son todos de esas ediciones; las de promos, que mezclan idiomas, se quedan;
   - la expansión de Cardmarket del grupo es la que más se le parece en códigos de carta (comunes entre todos los de las dos),
     para que las cartas de evento («Release Event Cards») vayan con su expansión de promos y no con la principal;
   - si un código tiene tantas versiones con precio en las dos webs, se emparejan por orden de precio (se admite hasta ×6 de diferencia);
   - si no, la de precio más parecido (a menos de ×2,5 y claramente la más cercana), y si se llevan más de ×4, no se usa.
 
-  Comprobado el 19-dic-2026 en las 50 cartas que se muestran: OP17 (con sus cartas de evento) 49, OP01 50 y OP18 50.
+  Comprobado el 19-dic-2026 en las 50 cartas que se muestran: OP17 (con sus cartas de evento) 49, OP01 50, OP18 50 y promos 25.
 - **Tampermonkey (userscripts) no hace falta.** Un script así solo funciona en el navegador de quien lo tiene instalado
   (OBS no ejecuta extensiones), y leer la web de Cardmarket con scripts va contra sus condiciones de uso (además, su web
   rechaza las peticiones automáticas). Los ficheros públicos dan lo mismo sin esos problemas.

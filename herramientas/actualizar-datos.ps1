@@ -88,9 +88,14 @@ try {
   $guia = Pedir "$CM/priceGuide/price_guide_18.json"
   $tendencia = @{}
   foreach($g in $guia.priceGuides){ if($g.trend -gt 0){ $tendencia[[int]$g.idProduct] = [double]$g.trend } }
-  # las expansiones «Asia Region Legal» son otra edición, de otro mercado: fuera
-  $asia = @{}
-  foreach($p in (Pedir "$CM/productList/products_nonsingles_18.json").products){ if($p.name -match 'Asia'){ $asia[[int]$p.idExpansion] = 1 } }
+  # las ediciones de otro mercado son otra expansión en Cardmarket: «Asia Region Legal» y la japonesa («Non-English»;
+  # p. ej. Romance Dawn 5484 tiene los mismos códigos que la inglesa 5229 y empataban). Fuera las expansiones cuyos
+  # productos sellados son todos de esas ediciones; las de promos mezclan los dos idiomas y se quedan.
+  $asia = @{}; $otras = @{}
+  foreach($p in (Pedir "$CM/productList/products_nonsingles_18.json").products){
+    if($p.name -match 'Asia|Non-English'){ $asia[[int]$p.idExpansion] = 1 } else { $otras[[int]$p.idExpansion] = 1 }
+  }
+  foreach($e in @($otras.Keys)){ $asia.Remove($e) }
   foreach($p in (Pedir "$CM/productList/products_singles_18.json").products){
     if($asia.ContainsKey([int]$p.idExpansion) -or $p.name -notmatch '\(([A-Z0-9]+-\d{3})\)\s*$'){ continue }
     $eur = $tendencia[[int]$p.idProduct]

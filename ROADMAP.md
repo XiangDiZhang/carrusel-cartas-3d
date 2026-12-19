@@ -56,6 +56,8 @@ Revisión del 19-dic-2026. Se marca `[x]` lo hecho, con su fecha, en el mismo co
      los cruces grandes). Si se ve un precio raro, mirar el detalle de fuentes en la miniatura.
    - Idea: usar la misma guía (juego 6) para Pokémon en vez de TCGdex en vivo (menos peticiones y más cartas con Cardmarket).
    - Arreglado de paso: `actualizar-datos.ps1 -salida <ruta relativa>` escribía en otra carpeta (la del proceso).
+   - Arreglado (19-dic): en GitHub, OP01 salía con los precios de la edición japonesa (empate de códigos con la inglesa, que
+     PowerShell 7 deshacía distinto que el 5.1 local). Ahora también se quitan las expansiones «Non-English».
 
 ## Fase 2 — Mejoras de uso
 
